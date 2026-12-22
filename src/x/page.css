@@ -1,0 +1,46 @@
+/* Loaded before X draws anything, so the feed never flashes up. */
+html[data-ow="boot"], html[data-ow="desk"] { background: #0a0a0b !important; }
+html[data-ow="boot"] body, html[data-ow="desk"] body { background: transparent !important; overflow: hidden !important; }
+html[data-ow="boot"] body { visibility: hidden !important; }
+
+/* On the desk X keeps running, but only its composer, pop-ups and notices are visible.
+   Hiding with visibility, not display, keeps X's own layout and loading behavior normal. */
+html[data-ow="desk"] #react-root { position: relative; z-index: 1; visibility: hidden !important; pointer-events: none; }
+html[data-ow="desk"] [data-testid="cellInnerDiv"], html[data-ow="desk"] [data-testid="cellInnerDiv"] * { visibility: hidden !important; pointer-events: none !important; }
+html[data-ow="desk"] #layers { visibility: visible; pointer-events: auto; z-index: 5; }
+html[data-ow="desk"] #layers [data-testid="cellInnerDiv"], html[data-ow="desk"] #layers [data-testid="cellInnerDiv"] * { visibility: visible !important; pointer-events: auto !important; }
+html[data-ow="desk"] [data-ow-path] { transform: none !important; filter: none !important; perspective: none !important; contain: none !important; will-change: auto !important; backdrop-filter: none !important; overflow: visible !important; }
+
+html[data-ow="desk"] [data-ow-composer] {
+  --ow-lamp: 0;
+  visibility: visible; pointer-events: auto;
+  position: fixed !important; z-index: 2; left: 50% !important; top: 33vh !important; right: auto !important; bottom: auto !important;
+  width: min(620px, calc(100vw - 32px)) !important; max-width: none !important; margin: 0 0 0 calc(min(620px, 100vw - 32px) / -2) !important;
+  box-sizing: border-box !important; padding: 12px 16px 10px !important;
+  color: #f3efe9; color-scheme: dark;
+  background: rgb(14 14 15 / .78) !important;
+  border: 1px solid color-mix(in srgb, rgb(255 186 110 / .6) calc(var(--ow-lamp) * 100%), rgb(255 255 255 / .11)) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 60px rgb(0 0 0 / .35), 0 0 calc(var(--ow-lamp) * 70px) rgb(255 160 74 / calc(var(--ow-lamp) * .2)) !important;
+  backdrop-filter: blur(16px);
+}
+/* X may be set to a light theme. The desk is always dark. */
+html[data-ow="desk"] [data-ow-composer] [contenteditable="true"] { color: #f3efe9 !important; caret-color: #ffbf70; max-height: 30vh; overflow-y: auto; scrollbar-width: thin; }
+html[data-ow="desk"] [data-ow-composer] [contenteditable="true"] span:not([style*="color"]) { color: inherit; }
+html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-root, html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-inner { color: #a0a0a3 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"] { max-height: 30vh; overflow-y: auto; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="toolBar"] svg { color: #c9c9cb !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="toolBar"] { background: transparent !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButtonInline"] { background: color-mix(in oklab, #ffbf70 calc(var(--ow-lamp) * 130%), #c9c9cb) !important; border-color: transparent !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButtonInline"] * { color: #20140a !important; }
+
+/* Your own pages: X as usual, without the parts that lead back to the feed. */
+html[data-ow="open"] header[role="banner"], html[data-ow="open"] [data-testid="sidebarColumn"] { visibility: hidden !important; }
+html[data-ow="open"] [data-ow-more] { visibility: hidden !important; pointer-events: none !important; }
+html[data-ow="desk"] :is([data-testid="GrokDrawer"], [data-testid="GrokDrawerHeader"]),
+html[data-ow="open"] :is([data-testid="GrokDrawer"], [data-testid="GrokDrawerHeader"]) { display: none !important; }
+html[data-ow]:not([data-ow="off"]):not([data-ow-messages]) :is([data-testid="DMDrawer"], [data-testid="chat-drawer-root"]) { display: none !important; }
+
+only-writer { position: fixed; inset: 0; z-index: 0; display: block; }
+html[data-ow="open"] only-writer, html[data-ow="off"] only-writer { z-index: 2147483000; pointer-events: none; }
+html[data-ow="boot"] only-writer { visibility: visible; }

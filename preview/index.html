@@ -3,55 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OnlyWriter</title>
+<title>Stand-in for X</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="/src/x/page.css">
+<link rel="stylesheet" href="/preview/mock.css">
+<script src="/preview/chrome.js"></script>
+<script src="/src/x/routes.js"></script>
+<script src="/src/x/store.js"></script>
+<script src="/src/x/bridge.js"></script>
+<script src="/src/room/glyphs.js"></script>
+<script src="/src/room/daylight.js"></script>
+<script src="/src/room/scene.js"></script>
+<script src="/src/room/room.js"></script>
+<script src="/src/x/desk.js"></script>
+<script src="/preview/hour.js"></script>
+<script src="/src/x/main.js"></script>
 </head>
-<body>
-<canvas id="room" aria-hidden="true"></canvas>
-
-<button id="open" class="glass" type="button" aria-controls="side">Menu</button>
-
-<nav id="side" class="glass" aria-label="OnlyWriter">
-  <header>
-    <strong>OnlyWriter</strong>
-    <button id="tuck" type="button">Hide</button>
-  </header>
-  <ul class="links">
-    <li><button type="button" id="new" class="here"><i aria-hidden="true">+</i>New post</button></li>
-    <li><button type="button" data-later="Your X drafts"><i aria-hidden="true">#</i>Drafts</button></li>
-    <li><button type="button" data-later="Replies to your posts"><i aria-hidden="true">&gt;</i>Replies</button></li>
-    <li><button type="button" data-later="Your X profile"><i aria-hidden="true">@</i>My profile</button></li>
-  </ul>
-  <h2>On the shelf</h2>
-  <ol id="list"></ol>
-</nav>
-
-<main>
-  <h1 id="ask">What do you want to say?</h1>
-  <form id="composer" class="glass">
-    <label for="text" class="sr">Write a post</label>
-    <textarea id="text" rows="2" placeholder="Start typing" autofocus></textarea>
-    <footer>
-      <span id="note">X's media, poll and schedule buttons go here</span>
-      <span id="count" aria-live="off"></span>
-      <button id="post" type="submit" disabled>Post</button>
-    </footer>
-  </form>
-</main>
-
-<div id="tip" class="glass" role="status" hidden><p></p><time></time></div>
-
-<form id="clock" class="glass" aria-label="Preview the time of day">
-  <label for="hour"><span id="part">Night</span> <output id="when">00:00</output></label>
-  <input id="hour" type="range" min="0" max="24" step="0.05">
-  <button id="now" type="button">Now</button>
-</form>
-
-<script src="../src/room/glyphs.js"></script>
-<script src="../src/room/daylight.js"></script>
-<script src="../src/room/scene.js"></script>
-<script src="../src/room/room.js"></script>
-<script src="preview.js"></script>
+<body style="background-color: #fff">
+<div id="react-root"></div>
+<script src="/preview/mock.js"></script>
 </body>
 </html>

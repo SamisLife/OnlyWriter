@@ -128,10 +128,14 @@
         this.last = now;
         this.step(Math.min(0.1, real), now, real);
       };
+      this.loop = loop;
       this.raf = requestAnimationFrame(loop);
     }
 
-    destroy() { cancelAnimationFrame(this.raf); clearTimeout(this.rz); this.observer.disconnect(); }
+    pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
+    resume() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); } }
+
+    destroy() { this.pause(); clearTimeout(this.rz); this.observer.disconnect(); }
 
     // Call on every keystroke.
     typed() { this.energy = Math.min(1, this.energy + 0.055 * (1.15 - this.energy)); this.lastKey = performance.now(); }

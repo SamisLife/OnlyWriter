@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "OnlyWriter",
+  "version": "0.1.0",
+  "description": "Turns X into a quiet room for writing. No feed, just your posts.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "run_at": "document_start",
+      "css": ["src/x/page.css"],
+      "js": [
+        "src/x/routes.js",
+        "src/x/store.js",
+        "src/x/bridge.js",
+        "src/room/glyphs.js",
+        "src/room/daylight.js",
+        "src/room/scene.js",
+        "src/room/room.js",
+        "src/x/desk.js",
+        "src/x/main.js"
+      ]
+    }
+  ]
+}

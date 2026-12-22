@@ -1,0 +1,84 @@
+// The only file that knows how X's page is put together. If X changes, fix it here.
+(() => {
+  const OW = (window.OnlyWriter = window.OnlyWriter || {});
+  const S = {
+    textbox: '[data-testid^="tweetTextarea_"][contenteditable="true"], [data-testid^="tweetTextarea_"] [contenteditable="true"]',
+    anyTextbox: 'main [role="textbox"][contenteditable="true"]',
+    send: '[data-testid="tweetButtonInline"], [data-testid="tweetButton"]',
+    file: 'input[type="file"]',
+    profile: 'a[data-testid="AppTabBar_Profile_Link"]',
+    tweet: 'article[data-testid="tweet"]',
+    toast: '[data-testid="toast"]',
+    dialog: '[role="dialog"]',
+  };
+
+  // Text of an element even while it's hidden, with emoji images turned back into emoji.
+  function textOf(el) {
+    let out = '';
+    const walk = (n) => {
+      if (n.nodeType === 3) out += n.nodeValue;
+      else if (n.nodeType === 1) {
+        if (n.tagName === 'IMG') out += n.alt || '';
+        else if (n.tagName === 'BR') out += '\n';
+        else {
+          if (n !== el && n.matches('[data-block="true"], p') && out && !out.endsWith('\n')) out += '\n';
+          n.childNodes.forEach(walk);
+        }
+      }
+    };
+    walk(el);
+    return out.replace(/\u200b|\ufeff/g, '').trim();
+  }
+
+  OW.x = {
+    S, textOf,
+
+    handle() {
+      const a = document.querySelector(S.profile);
+      const m = a && (a.getAttribute('href') || '').match(/^\/([A-Za-z0-9_]{1,20})$/);
+      return m ? m[1] : '';
+    },
+
+    // The post box on the home page: { root, textbox }. Never one inside a pop-up.
+    composer() {
+      const textbox = [...document.querySelectorAll(S.textbox), ...document.querySelectorAll(S.anyTextbox)].find((el) => !el.closest(S.dialog));
+      if (!textbox) return null;
+      // The smallest box that holds both the text and the controls for sending it.
+      let root = textbox;
+      while (root && root !== document.body && !(root.querySelector(S.send) || root.querySelector(S.file))) root = root.parentElement;
+      if (!root || root === document.body || root.querySelector(S.tweet)) return null;
+      return { root, textbox };
+    },
+
+    // Marks the composer so page.css can lift it onto the desk.
+    lift({ root }) {
+      if (root.hasAttribute('data-ow-composer') && root.parentElement && root.parentElement.hasAttribute('data-ow-path')) return;
+      this.drop();
+      root.setAttribute('data-ow-composer', '');
+      for (let p = root.parentElement; p && p !== document.body; p = p.parentElement) p.setAttribute('data-ow-path', '');
+    },
+    drop() {
+      document.querySelectorAll('[data-ow-composer]').forEach((e) => e.removeAttribute('data-ow-composer'));
+      document.querySelectorAll('[data-ow-path]').forEach((e) => e.removeAttribute('data-ow-path'));
+    },
+
+    // Moves around X without reloading when X has a link for it.
+    go(path) {
+      const link = [...document.querySelectorAll('header a[href], nav a[href]')].find((a) => a.getAttribute('href').toLowerCase() === path.toLowerCase());
+      if (link) link.click();
+      else location.assign(path);
+    },
+
+    // What the page is made of, without any of its content. Safe to paste in a bug report.
+    report() {
+      const ids = {};
+      document.querySelectorAll('[data-testid]').forEach((e) => { const k = e.dataset.testid.replace(/\d{4,}/g, '#').replace(/^(UserAvatar-Container|UserCell).*/, '$1'); ids[k] = (ids[k] || 0) + 1; });
+      const boxes = [...document.querySelectorAll('[role="textbox"]')].map((e) => {
+        const trail = [];
+        for (let p = e; p && p !== document.body && trail.length < 14; p = p.parentElement) trail.push(p.tagName.toLowerCase() + (p.dataset.testid ? `[${p.dataset.testid}]` : p.getAttribute('role') ? `(${p.getAttribute('role')})` : ''));
+        return trail.join(' < ');
+      });
+      return JSON.stringify({ version: OW.version || '', page: location.pathname.split('/')[1] || '/', signedIn: !!this.handle(), layers: !!document.getElementById('layers'), textboxes: boxes, testids: ids }, null, 1);
+    },
+  };
+})();

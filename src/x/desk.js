@@ -1,0 +1,205 @@
+// Everything OnlyWriter draws itself: the room, the sidebar, the shelf labels and messages.
+// It lives in a shadow root, so X's styles and ours can't affect each other.
+(() => {
+  const OW = (window.OnlyWriter = window.OnlyWriter || {});
+
+  const CSS = `
+  :host { --lamp: 0; --ink: #f3efe9; --soft: #b3b3b5; --line: rgb(255 255 255 / .11); --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    color: var(--ink); color-scheme: dark; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  :focus-visible { outline: 2px solid #ffc27a; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .glass { background: rgb(14 14 15 / .74); border: 1px solid var(--line); backdrop-filter: blur(16px); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #0a0a0b; }
+
+  nav { position: fixed; left: 16px; top: 16px; width: 248px; height: min(calc(66vh - 16px), 640px); padding: 8px; border-radius: 14px; display: flex; flex-direction: column; transition: transform .6s cubic-bezier(.3,.8,.2,1), opacity .4s, visibility .6s; }
+  .tucked nav { transform: translateX(calc(-100% - 32px)); opacity: 0; visibility: hidden; }
+  nav header { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 10px 10px; }
+  nav strong { font: 600 14px var(--mono); }
+  .small { font-size: 13px; color: var(--soft); padding: 4px 8px; border-radius: 7px; }
+  .small:hover { color: var(--ink); background: rgb(255 255 255 / .08); }
+  ul, ol { list-style: none; margin: 0; padding: 0; }
+  li button { width: 100%; text-align: left; padding: 7px 10px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li button:hover { background: rgb(255 255 255 / .08); }
+  li button.here { background: rgb(255 255 255 / .1); }
+  i { font: 500 14px var(--mono); color: color-mix(in oklab, #ffbf70 calc(var(--lamp) * 100%), #98989b); display: inline-block; width: 22px; }
+  h2 { font-size: 13px; font-weight: 500; color: var(--soft); margin: 16px 10px 6px; }
+  ol { overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); padding-bottom: 20px; }
+  ol button { font-size: 14px; color: #d6d6d8; }
+  .empty { margin: 0 10px; font-size: 14px; color: var(--soft); flex: 1; }
+  nav footer { padding-top: 6px; border-top: 1px solid var(--line); }
+  nav footer button { width: 100%; text-align: left; padding: 7px 10px; }
+  .menu { position: fixed; left: 16px; top: 16px; padding: 8px 14px; border-radius: 10px; font-size: 14px; opacity: 0; visibility: hidden; transition: opacity .4s .2s, visibility .4s; }
+  .tucked .menu { opacity: 1; visibility: visible; }
+
+  h1 { position: fixed; left: 50%; bottom: calc(67vh + 16px); transform: translateX(-50%); white-space: nowrap; font: 500 22px/1.3 var(--mono); letter-spacing: -.02em; margin: 0; padding: 6px 14px; border-radius: 9px; background: rgb(14 14 15 / .62); transition: opacity .5s; }
+  .writing h1, .waiting h1 { opacity: 0; }
+
+  .tip { position: fixed; width: 260px; padding: 11px 13px; border-radius: 10px; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); background: rgb(14 14 15 / .92); }
+  .tip p { margin: 0 0 4px; font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .tip time { font-size: 13px; color: var(--soft); }
+
+  .note { position: fixed; left: 50%; bottom: calc(19.5vh + 14px); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 10px 10px 16px; border-radius: 12px; font-size: 14px; background: rgb(14 14 15 / .92); pointer-events: auto; }
+  .note span { flex: 1 1 auto; }
+  .note button, .pill button { font-size: 14px; padding: 6px 12px; border-radius: 8px; background: rgb(255 255 255 / .1); }
+  .note button:hover, .pill button:hover { background: rgb(255 255 255 / .18); }
+  .pill { position: fixed; left: 16px; top: 16px; padding: 7px 7px 7px 14px; border-radius: 12px; display: flex; align-items: center; gap: 12px; font-size: 14px; pointer-events: auto; background: rgb(14 14 15 / .94); color: var(--ink); }
+  .pill.plain { padding: 7px; }
+  .pill output { font: 13px var(--mono); }
+
+  .room { display: none; }
+  .desk .room { display: block; }
+  .desk .pill { display: none; }
+  @media (max-height: 560px) { h1 { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }`;
+
+  const HTML = `
+  <div class="all tucked waiting">
+    <div class="room">
+      <canvas aria-hidden="true"></canvas>
+      <h1>What do you want to say?</h1>
+      <button class="menu glass" type="button">Menu</button>
+      <nav class="glass" aria-label="OnlyWriter">
+        <header><strong>OnlyWriter</strong><button class="small tuck" type="button">Hide</button></header>
+        <ul>
+          <li><button type="button" class="here" data-go="new"><i aria-hidden="true">+</i>New post</button></li>
+          <li><button type="button" data-go="drafts"><i aria-hidden="true">#</i>Drafts</button></li>
+          <li><button type="button" data-go="replies"><i aria-hidden="true">&gt;</i>Replies</button></li>
+          <li hidden><button type="button" data-go="messages"><i aria-hidden="true">~</i>Messages</button></li>
+          <li><button type="button" data-go="profile"><i aria-hidden="true">@</i>My profile</button></li>
+        </ul>
+        <h2>On the shelf</h2>
+        <p class="empty">Your posts will line up here as you write them. Open My profile once to bring in recent ones.</p>
+        <ol hidden></ol>
+        <footer><button class="small" type="button" data-go="break">Take a ${OW.BREAK_MINUTES}-minute break</button></footer>
+      </nav>
+      <div class="tip glass" hidden><p></p><time></time></div>
+    </div>
+    <div class="pill glass" hidden><span></span><button type="button"></button></div>
+    <div class="note glass" role="status" hidden><span></span></div>
+  </div>`;
+
+  OW.Desk = class Desk {
+    // on: { go(where), openPost(post) }
+    constructor(on) {
+      this.on = on;
+      this.host = document.createElement('only-writer');
+      const root = (this.root = this.host.attachShadow({ mode: 'open' }));
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(CSS);
+      root.adoptedStyleSheets = [sheet];
+      root.innerHTML = HTML;
+      const $ = (q) => root.querySelector(q);
+      Object.assign(this, { all: $('.all'), canvas: $('canvas'), tip: $('.tip'), note: $('.note'), pill: $('.pill'), list: $('ol'), empty: $('.empty') });
+      this.posts = [];
+      this.narrow = matchMedia('(max-width: 1080px)');
+      this.pinned = this.narrow.matches; // tucked on purpose, so it stays that way
+      this.tuck(this.pinned);
+      this.narrow.addEventListener('change', () => { this.pinned = this.narrow.matches; this.tuck(this.pinned); });
+      $('.tuck').onclick = () => { this.pinned = true; this.tuck(true); $('.menu').focus(); };
+      $('.menu').onclick = () => { this.pinned = false; this.tuck(false); $('[data-go]').focus(); };
+      root.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => on.go(b.dataset.go); });
+      this.shelfEvents();
+      document.documentElement.append(this.host);
+    }
+
+    tuck(on) { this.all.classList.toggle('tucked', on); }
+
+    show(kind) {
+      const desk = kind === 'desk';
+      this.all.classList.toggle('desk', desk);
+      if (!desk) { if (this.room) this.room.pause(); this.tip.hidden = true; return; }
+      if (this.room) { this.room.resume(); return; }
+      this.room = new OW.Room(this.canvas, {
+        onFrame: (r) => {
+          const v = r.warmth.toFixed(3);
+          if (v === this.lamp) return;
+          this.lamp = v;
+          this.host.style.setProperty('--lamp', v);
+          const box = document.querySelector('[data-ow-composer]');
+          if (box) box.style.setProperty('--ow-lamp', v);
+        },
+      });
+      this.room.setPosts(this.posts);
+    }
+
+    ready(yes) { this.all.classList.toggle('waiting', !yes); }
+    writing(yes) { this.all.classList.toggle('writing', yes); }
+    messages(yes) { this.root.querySelector('[data-go="messages"]').parentElement.hidden = !yes; }
+
+    typed() {
+      if (this.room) this.room.typed();
+      this.tuck(true);
+      clearTimeout(this.back);
+      this.back = setTimeout(() => { if (!this.pinned) this.tuck(false); }, 5000);
+    }
+
+    // Oldest first. The one marked fresh drops onto the shelf.
+    setPosts(posts, fresh) {
+      this.posts = posts;
+      if (this.room) {
+        if (fresh && posts[posts.length - 1] === fresh) { this.room.setPosts(posts.slice(0, -1)); this.room.addPost(fresh); } else this.room.setPosts(posts);
+      }
+      this.empty.hidden = posts.length > 0;
+      this.list.hidden = !posts.length;
+      this.list.replaceChildren(...posts.slice(-60).reverse().map((p) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = p.text;
+        b.onmouseenter = b.onfocus = () => this.room && this.room.setHover(p);
+        b.onmouseleave = b.onblur = () => this.room && this.room.setHover(null);
+        b.onclick = () => this.on.openPost(p);
+        li.append(b);
+        return li;
+      }));
+    }
+
+    shelfEvents() {
+      const { canvas, tip } = this;
+      canvas.addEventListener('mousemove', (e) => {
+        const hit = this.room && this.room.recordAt(e.clientX, e.clientY);
+        if (this.room) this.room.setHover(hit && hit.post);
+        canvas.style.cursor = hit ? 'pointer' : '';
+        tip.hidden = !hit;
+        if (!hit) return;
+        tip.querySelector('p').textContent = hit.post.text;
+        tip.querySelector('time').textContent = new Date(hit.post.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+        tip.style.left = `${Math.min(innerWidth - 146, Math.max(146, hit.left + hit.width / 2))}px`;
+        tip.style.top = `${hit.top}px`;
+      });
+      canvas.addEventListener('mouseleave', () => { if (this.room) this.room.setHover(null); tip.hidden = true; });
+      canvas.addEventListener('click', (e) => { const hit = this.room && this.room.recordAt(e.clientX, e.clientY); if (hit) this.on.openPost(hit.post); });
+    }
+
+    // actions: [[label, fn], ...]. Leaves on its own after `ms`, or stays if ms is 0.
+    say(text, actions = [], ms = 9000) {
+      clearTimeout(this.noteTimer);
+      const span = document.createElement('span');
+      span.textContent = text;
+      this.note.replaceChildren(span, ...actions.map(([label, fn]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.onclick = () => { this.hush(); fn(); };
+        return b;
+      }));
+      this.note.hidden = false;
+      if (ms) this.noteTimer = setTimeout(() => this.hush(), ms);
+    }
+    hush() { clearTimeout(this.noteTimer); this.note.hidden = true; }
+
+    // The small bar shown over X itself. Pass nothing to remove it.
+    bar(label, button, fn) {
+      this.pill.hidden = !button;
+      if (!button) return;
+      this.pill.classList.toggle('plain', !label);
+      const [span, b] = this.pill.children;
+      span.hidden = !label;
+      if (span.textContent !== label) span.textContent = label || '';
+      if (b.textContent !== button) b.textContent = button;
+      b.onclick = fn;
+    }
+  };
+})();
