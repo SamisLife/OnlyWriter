@@ -108,6 +108,7 @@
       x.drop();
       mode('open');
       desk.show('open');
+      desk.hush();
       desk.bar('', 'Back to desk', () => x.go('/home'));
       return;
     }

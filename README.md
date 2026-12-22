@@ -1,0 +1,62 @@
+# OnlyWriter
+
+A Chrome extension that turns X into a quiet room for writing. No feed, just your posts.
+
+Open X and you get a desk by a window, drawn entirely in text characters. The room is dim and black and white until you start typing. Then the lamp warms up, color comes back to whatever its light touches, and the city outside switches on its windows. Every post you send becomes a record on the shelf, lettered with its first words.
+
+## Install
+
+1. Get the code:
+   ```bash
+   git clone https://github.com/SamisLife/OnlyWriter.git
+   ```
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `OnlyWriter` folder.
+4. Open [x.com](https://x.com) while signed in.
+
+Open **My profile** once from the sidebar to bring your recent posts onto the shelf.
+
+It should also work in other Chromium browsers, such as Arc, Brave and Edge. It doesn't change the X app on your phone.
+
+## What stays open
+
+| Open | Closed |
+|---|---|
+| Writing, with X's own media, polls and scheduling | Home feed |
+| Drafts | Explore, search and trends |
+| Your profile and your posts | Notifications, apart from replies and mentions |
+| Replies and mentions, and the posts they lead to | Other people's profiles and posts |
+| Messages, if you allow them in the popup | Lists, communities, bookmarks and Grok |
+
+Need something that's closed? Take a 10-minute break from the sidebar or the popup, and X goes back to normal until it ends.
+
+## How it works
+
+OnlyWriter doesn't use the X API, and it doesn't send posts itself. It hides the page around X's own post box and places that box on the desk. When you press Post, X sends it as it always does.
+
+The shelf is filled from what's already on your screen: posts as you send them, and your own posts when you visit your profile.
+
+## Privacy
+
+Your shelf and settings are kept in your browser. OnlyWriter has no server, no tracking and no accounts, and it never reads your password or sign-in tokens. The only permission it asks for beyond x.com and twitter.com is storage.
+
+## Working on it
+
+There's nothing to build. `preview/` has a stand-in for X that runs the real extension code without an account:
+
+```bash
+python3 preview/serve.py
+```
+
+Then open `http://localhost:4173/home`. Add `#hour=22.5` to see the room at another time of day.
+
+Run the tests with:
+
+```bash
+node --test tests/*.test.js
+```
+
+- `src/room/` draws the room. `scene.js` holds the objects, `daylight.js` the times of day, and `room.js` the lighting.
+- `src/x/` handles X. `routes.js` decides what stays open, and `bridge.js` is the only place that knows how X's page is put together. If X changes something, start there.
+
+OnlyWriter is an independent project and isn't affiliated with X.
