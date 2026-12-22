@@ -1,5 +1,11 @@
 # OnlyWriter
 
+[![Try the demo](https://img.shields.io/badge/try_it-live_demo-ffbf70?labelColor=1a1a1b)](https://samislife.github.io/OnlyWriter/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/SamisLife/OnlyWriter/tests.yml?branch=main&label=tests&labelColor=1a1a1b)](https://github.com/SamisLife/OnlyWriter/actions/workflows/tests.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-ffbf70?labelColor=1a1a1b)](LICENSE)
+[![Chrome extension, Manifest V3](https://img.shields.io/badge/chrome-manifest_v3-ffbf70?labelColor=1a1a1b&logo=googlechrome&logoColor=white)](#install)
+[![Pull requests welcome](https://img.shields.io/badge/pull_requests-welcome-ffbf70?labelColor=1a1a1b)](#working-on-it)
+
 **[Try the room in your browser](https://samislife.github.io/OnlyWriter/)**. There's nothing to install, and nothing you write gets posted.
 
 ![A dim room drawn in text characters. As a post is typed, the desk lamp warms up and the city windows light.](docs/onlywriter.gif)
@@ -46,7 +52,7 @@ Your shelf and settings are kept in your browser. OnlyWriter has no server, no t
 
 ## Working on it
 
-There's nothing to build. `preview/` has a stand-in for X that runs the real extension code without an account:
+Bug reports, ideas and pull requests are all welcome. There's nothing to build. `preview/` has a stand-in for X that runs the real extension code without an account:
 
 ```bash
 python3 preview/serve.py
