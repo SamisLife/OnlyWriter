@@ -33,6 +33,7 @@
       if (where === 'messages') return x.go('/messages');
       if (where === 'profile') return settings.handle ? x.go(`/${settings.handle}`) : desk.say("Still finding your profile. Try again in a moment.");
     },
+    room(id) { save({ room: id }); desk.setRoom(id); },
     openPost(post) { x.go(/^\d+$/.test(post.id) ? `/${settings.handle}/status/${post.id}` : `/${settings.handle}`); },
   });
 
@@ -87,6 +88,7 @@
   function apply() {
     html.toggleAttribute('data-ow-messages', settings.messages);
     desk.messages(settings.messages);
+    desk.setRoom(settings.room);
     if (!active()) {
       here = null;
       x.drop();

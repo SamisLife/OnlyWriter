@@ -2,7 +2,7 @@
 ((root) => {
   const OW = (root.OnlyWriter = root.OnlyWriter || {});
   const LIMIT = 600;
-  OW.DEFAULTS = { on: true, messages: false, breakUntil: 0, handle: '' };
+  OW.DEFAULTS = { on: true, messages: false, breakUntil: 0, handle: '', room: '' };
   OW.BREAK_MINUTES = 10;
 
   const tidy = (t) => t.replace(/https?:\/\/\S+|\S+\.\S+\/\S*…?/g, '').replace(/\s+/g, ' ').trim().toLowerCase();

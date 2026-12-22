@@ -3,6 +3,8 @@
 (() => {
   const OW = (window.OnlyWriter = window.OnlyWriter || {});
 
+  const GUIDE = 'https://github.com/SamisLife/OnlyWriter/blob/main/CONTRIBUTING.md#add-a-room';
+
   const CSS = `
   :host { --lamp: 0; --ink: #f3efe9; --soft: #b3b3b5; --line: rgb(255 255 255 / .11); --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
     color: var(--ink); color-scheme: dark; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -30,6 +32,13 @@
   .empty { margin: 0 10px; font-size: 14px; color: var(--soft); flex: 1; }
   nav footer { padding-top: 6px; border-top: 1px solid var(--line); }
   nav footer button { width: 100%; text-align: left; padding: 7px 10px; }
+  .rooms { display: none; }
+  .picking > :not(.rooms) { display: none; }
+  .picking .rooms { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .rooms ul { overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; }
+  .rooms li button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .rooms li span { font-size: 13px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
+  .rooms a { display: block; margin-top: 8px; padding: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink); text-underline-offset: 3px; }
   .menu { position: fixed; left: 16px; top: 16px; padding: 8px 14px; border-radius: 10px; font-size: 14px; opacity: 0; visibility: hidden; transition: opacity .4s .2s, visibility .4s; }
   .tucked .menu { opacity: 1; visibility: visible; }
 
@@ -68,11 +77,17 @@
           <li><button type="button" data-go="replies"><i aria-hidden="true">&gt;</i>Replies</button></li>
           <li hidden><button type="button" data-go="messages"><i aria-hidden="true">~</i>Messages</button></li>
           <li><button type="button" data-go="profile"><i aria-hidden="true">@</i>My profile</button></li>
+          <li><button type="button" class="pick"><i aria-hidden="true">%</i>Change room</button></li>
         </ul>
         <h2>On the shelf</h2>
         <p class="empty">Your posts will line up here as you write them. Open My profile once to bring in recent ones.</p>
         <ol hidden></ol>
         <footer><button class="small" type="button" data-go="break">Take a ${OW.BREAK_MINUTES}-minute break</button></footer>
+        <div class="rooms">
+          <header><strong>Rooms</strong><button class="small back" type="button">Back</button></header>
+          <ul></ul>
+          <a href="${GUIDE}" target="_blank" rel="noopener">Make your own room</a>
+        </div>
       </nav>
       <div class="tip glass" hidden><p></p><time></time></div>
     </div>
@@ -81,7 +96,7 @@
   </div>`;
 
   OW.Desk = class Desk {
-    // on: { go(where), openPost(post) }
+    // on: { go(where), openPost(post), room(id) }
     constructor(on) {
       this.on = on;
       this.host = document.createElement('only-writer');
@@ -100,11 +115,44 @@
       $('.tuck').onclick = () => { this.pinned = true; this.tuck(true); $('.menu').focus(); };
       $('.menu').onclick = () => { this.pinned = false; this.tuck(false); $('[data-go]').focus(); };
       root.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => on.go(b.dataset.go); });
+      this.roomList($, on);
       this.shelfEvents();
       document.documentElement.append(this.host);
     }
 
-    tuck(on) { this.all.classList.toggle('tucked', on); }
+    roomList($, on) {
+      const nav = $('nav');
+      const list = $('.rooms ul');
+      const turn = (open) => { nav.classList.toggle('picking', open); (open ? list.querySelector('.here') || list.querySelector('button') : $('.pick')).focus(); };
+      $('.pick').onclick = () => turn(true);
+      $('.back').onclick = () => turn(false);
+      nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('picking')) turn(false); });
+      list.replaceChildren(...[...OW.rooms.values()].map((r) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        const by = document.createElement('span');
+        b.type = 'button';
+        b.dataset.room = r.id;
+        by.textContent = r.by;
+        b.append(r.name, by);
+        b.onclick = () => on.room(r.id);
+        li.append(b);
+        return li;
+      }));
+      this.setRoom('');
+    }
+
+    setRoom(id) {
+      this.scene = OW.findRoom(id).id;
+      if (this.room) this.room.setRoom(this.scene);
+      this.root.querySelectorAll('[data-room]').forEach((b) => {
+        const here = b.dataset.room === this.scene;
+        b.classList.toggle('here', here);
+        b.setAttribute('aria-pressed', here);
+      });
+    }
+
+    tuck(on) { this.all.classList.toggle('tucked', on); this.host.toggleAttribute('data-menu', !on); }
 
     show(kind) {
       const desk = kind === 'desk';
@@ -112,6 +160,7 @@
       if (!desk) { if (this.room) this.room.pause(); this.tip.hidden = true; return; }
       if (this.room) { this.room.resume(); return; }
       this.room = new OW.Room(this.canvas, {
+        room: this.scene,
         onFrame: (r) => {
           const v = r.warmth.toFixed(3);
           if (v === this.lamp) return;

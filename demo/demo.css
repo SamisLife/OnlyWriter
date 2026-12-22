@@ -12,3 +12,5 @@ textarea::placeholder { color: #a0a0a3; opacity: 1; }
 .corner a:hover { background: rgb(50 50 52 / .8); }
 noscript { position: fixed; left: 16px; bottom: 16px; } noscript a { color: inherit; }
 @media (max-width: 560px) { .corner .get { display: none; } }
+/* On a phone the menu needs the space. */
+@media (max-width: 700px) { html:has(only-writer[data-menu]) :is(form, .corner) { visibility: hidden !important; } }
