@@ -1,0 +1,17 @@
+:root { color-scheme: dark; --soft: #b3b3b5; --line: rgb(255 255 255 / .11); }
+* { box-sizing: border-box; }
+body { width: 264px; margin: 0; padding: 14px; background: #0e0e0f; color: #f3efe9; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+h1 { font: 600 14px "SF Mono", ui-monospace, Menlo, Consolas, monospace; margin: 0 0 8px; }
+button { font: inherit; color: inherit; background: rgb(255 255 255 / .09); border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { background: rgb(255 255 255 / .16); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid #ffc27a; outline-offset: 2px; }
+.row { display: flex; justify-content: space-between; align-items: center; min-height: 40px; cursor: pointer; }
+.wide { width: 100%; justify-content: center; margin: 6px 0 14px; }
+input { appearance: none; width: 36px; height: 21px; margin: 0; border-radius: 99px; background: #47474b; position: relative; cursor: pointer; transition: background .2s; }
+input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #f3efe9; transition: transform .2s; }
+input:checked { background: #d98f3c; }
+input:checked::after { transform: translateX(15px); }
+.shelf { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
+.shelf button { color: #f3efe9; font-size: 13px; padding: 5px 10px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

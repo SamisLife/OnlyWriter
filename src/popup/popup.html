@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OnlyWriter</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<h1>OnlyWriter</h1>
+<label class="row"><span>Write-only X</span><input type="checkbox" id="on" role="switch"></label>
+<label class="row"><span>Allow messages</span><input type="checkbox" id="messages" role="switch"></label>
+<button class="row wide" id="break" type="button"></button>
+<div class="shelf">
+  <span id="count"></span>
+  <button id="clear" type="button">Clear shelf</button>
+</div>
+<script src="../x/store.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
