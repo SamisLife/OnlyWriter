@@ -1,5 +1,7 @@
 # OnlyWriter
 
+![A dim room drawn in text characters. As a post is typed, the desk lamp warms up and the city windows light.](docs/onlywriter.gif)
+
 A Chrome extension that turns X into a quiet room for writing. No feed, just your posts.
 
 Open X and you get a desk by a window, drawn entirely in text characters. The room is dim and black and white until you start typing. Then the lamp warms up, color comes back to whatever its light touches, and the city outside switches on its windows. Every post you send becomes a record on the shelf, lettered with its first words.
