@@ -60,3 +60,7 @@ node --test tests/*.test.js
 - `src/x/` handles X. `routes.js` decides what stays open, and `bridge.js` is the only place that knows how X's page is put together. If X changes something, start there.
 
 OnlyWriter is an independent project and isn't affiliated with X.
+
+## License
+
+[MIT](LICENSE)
