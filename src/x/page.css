@@ -30,7 +30,9 @@ html[data-ow="desk"] [data-ow-composer] [contenteditable="true"] span:not([style
 html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-root, html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-inner { color: #a0a0a3 !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"] { max-height: 30vh; overflow-y: auto; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="toolBar"] svg { color: #c9c9cb !important; }
-html[data-ow="desk"] [data-ow-composer] [data-testid="toolBar"] { background: transparent !important; }
+/* X paints a solid box behind the reply setting and toolbar, which is white in its light theme. */
+html[data-ow="desk"] [data-ow-composer] :is([data-testid="toolBar"], div:has([data-testid="toolBar"]), div:has(> [data-testid="toolBar"]) > div) { background-color: transparent !important; border-color: rgb(255 255 255 / .11) !important; }
+html[data-ow="desk"] [data-ow-composer] button:not([data-testid="toolBar"] *, [data-testid="attachments"] *, [role="listbox"] *) :is(div, span, svg) { color: #c9c9cb !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButtonInline"] { background: color-mix(in oklab, #ffbf70 calc(var(--ow-lamp) * 130%), #c9c9cb) !important; border-color: transparent !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButtonInline"] * { color: #20140a !important; }
 
