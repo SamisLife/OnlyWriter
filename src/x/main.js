@@ -36,6 +36,38 @@
     openPost(post) { x.go(/^\d+$/.test(post.id) ? `/${settings.handle}/status/${post.id}` : `/${settings.handle}`); },
   });
 
+  // The shelf
+  let shelf = [];
+  let shelfOf = '';
+  let seen = '';
+  let saving = Promise.resolve();
+  async function loadShelf() {
+    shelfOf = settings.handle;
+    shelf = settings.handle ? await store.posts(settings.handle) : [];
+    desk.setPosts(shelf);
+  }
+  // One at a time, so two saves can't overwrite each other.
+  const keep = (found, fresh) => {
+    const handle = settings.handle;
+    if (!handle || !found.length) return;
+    saving = saving.then(async () => {
+      const after = await store.addPosts(handle, found);
+      if (handle !== settings.handle) return;
+      const changed = after.length !== shelf.length || after.some((p, i) => p.id !== shelf[i].id || p.text !== shelf[i].text);
+      shelf = after;
+      if (changed) desk.setPosts(shelf, fresh && shelf.find((p) => p.id === fresh.id));
+    }).catch((e) => console.error('OnlyWriter:', e));
+  };
+  const outbox = new OW.posts.Outbox((post) => keep([post], post));
+  function gather() {
+    if (!settings.handle || !here || !(here.kind === 'desk' || (here.kind === 'open' && here.page === 'profile'))) return;
+    const found = OW.posts.visible(settings.handle);
+    const key = found.map((p) => p.id).join();
+    if (key === seen) return;
+    seen = key;
+    keep(found);
+  }
+
   const active = () => settings.on && Date.now() >= settings.breakUntil;
   const save = (v) => { settings = { ...settings, ...v }; return store.write(v); };
   const mode = (m) => { if (html.dataset.ow !== m) html.dataset.ow = m; };
@@ -140,6 +172,8 @@
     }
     const handle = x.handle();
     if (handle && handle !== settings.handle) { save({ handle }); apply(); }
+    if (settings.handle !== shelfOf) loadShelf();
+    outbox.check();
     if (!active()) return showBreak();
     if (!here) apply();
 
@@ -150,12 +184,14 @@
     }
     if (here.kind === 'closed' && Date.now() - leaving > 2000) { leaving = Date.now(); location.replace('/home'); return; }
     trimPage();
+    if (!outbox.pending) gather();
     if (here.kind !== 'desk') return;
 
     const c = x.composer();
     desk.ready(!!c);
     if (c) {
       x.lift(c);
+      outbox.learn(c.root);
       desk.writing(!!x.textOf(c.textbox));
       if (told) { told = false; desk.hush(); }
       if (!focused) { focused = true; if (document.activeElement === document.body && !document.querySelector(x.S.dialog)) c.textbox.focus(); }
@@ -190,6 +226,13 @@
     soon();
   };
   for (const type of ['beforeinput', 'keydown', 'paste']) document.addEventListener(type, wrote, true);
+  // Posting, by button or by Cmd/Ctrl+Enter.
+  document.addEventListener('click', (e) => {
+    if (here && here.kind === 'desk' && e.target instanceof Element && e.target.closest(x.S.send)) outbox.pressed(e.target);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (here && here.kind === 'desk' && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target instanceof Element) outbox.pressed(e.target);
+  }, true);
   // Videos in the hidden feed would keep playing otherwise.
   document.addEventListener('play', (e) => {
     if (here && here.kind === 'desk' && !e.target.closest('[data-ow-composer], #layers')) e.target.pause();
@@ -199,6 +242,8 @@
     let mine = false;
     for (const k of Object.keys(OW.DEFAULTS)) if (changes[k] && settings[k] !== changes[k].newValue) { settings = { ...settings, [k]: changes[k].newValue ?? OW.DEFAULTS[k] }; mine = true; }
     if (mine) apply();
+    const k = settings.handle && changes[store.key(settings.handle)];
+    if (k && (k.newValue || []).length < shelf.length) { seen = ''; loadShelf(); } // cleared from the popup
   });
   window.addEventListener('popstate', soon);
   if (window.navigation) window.navigation.addEventListener('currententrychange', soon);
