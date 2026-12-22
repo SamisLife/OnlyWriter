@@ -1,5 +1,7 @@
 # OnlyWriter
 
+**[Try the room in your browser](https://samislife.github.io/OnlyWriter/)**. There's nothing to install, and nothing you write gets posted.
+
 ![A dim room drawn in text characters. As a post is typed, the desk lamp warms up and the city windows light.](docs/onlywriter.gif)
 
 A Chrome extension that turns X into a quiet room for writing. No feed, just your posts.
@@ -51,6 +53,8 @@ python3 preview/serve.py
 ```
 
 Then open `http://localhost:4173/home`. Add `#hour=22.5` to see the room at another time of day.
+
+The page people can try without installing is `index.html`, with its own files in `demo/`. It uses the extension's room and sidebar, so changes there show up in both. While the preview is running, it's at `http://localhost:4173/index.html`.
 
 Run the tests with:
 
