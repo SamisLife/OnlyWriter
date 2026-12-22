@@ -14,6 +14,16 @@ A Chrome extension that turns X into a quiet room for writing. No feed, just you
 
 Open X and you get a desk by a window, drawn entirely in text characters. The room is dim and black and white until you start typing. Then the lamp warms up, color comes back to whatever its light touches, and the city outside switches on its windows. Every post you send becomes a record on the shelf, lettered with its first words.
 
+## Rooms
+
+Pick one with **Change room** in the sidebar. Click a picture to try it.
+
+| [![Tall arched windows over a city at night, with a cat on the desk](docs/rooms/city-loft.jpg)](https://samislife.github.io/OnlyWriter/#city-loft)<br>**[City loft](https://samislife.github.io/OnlyWriter/#city-loft)** by [SamisLife](https://github.com/SamisLife) | [![A sleeper car with red curtains, passing mountains and small villages](docs/rooms/night-train.jpg)](https://samislife.github.io/OnlyWriter/#night-train)<br>**[Night train](https://samislife.github.io/OnlyWriter/#night-train)** by [SamisLife](https://github.com/SamisLife) |
+|---|---|
+| [![City lights on the ground seen from orbit, with a cat floating by the window](docs/rooms/space-station.jpg)](https://samislife.github.io/OnlyWriter/#space-station)<br>**[Space station](https://samislife.github.io/OnlyWriter/#space-station)** by [SamisLife](https://github.com/SamisLife) | [![Neon signs and a red tower outside, with a lucky cat on the desk](docs/rooms/tokyo-apartment.jpg)](https://samislife.github.io/OnlyWriter/#tokyo-apartment)<br>**[Tokyo apartment](https://samislife.github.io/OnlyWriter/#tokyo-apartment)** by [SamisLife](https://github.com/SamisLife) |
+
+**[Make your own room](CONTRIBUTING.md#add-a-room).** It's one file, and you don't need to know anything about X or browser extensions. Your name goes next to it in the list.
+
 ## Install
 
 1. Get the code:
@@ -52,7 +62,7 @@ Your shelf and settings are kept in your browser. OnlyWriter has no server, no t
 
 ## Working on it
 
-Bug reports, ideas and pull requests are all welcome. There's nothing to build. `preview/` has a stand-in for X that runs the real extension code without an account:
+Bug reports, ideas and pull requests are all welcome, and [adding a room](CONTRIBUTING.md) is a good first one. There's nothing to build. `preview/` has a stand-in for X that runs the real extension code without an account:
 
 ```bash
 python3 preview/serve.py
@@ -68,7 +78,8 @@ Run the tests with:
 node --test tests/*.test.js
 ```
 
-- `src/room/` draws the room. `scene.js` holds the objects, `daylight.js` the times of day, and `room.js` the lighting.
+- `src/rooms/` has the rooms, one file each.
+- `src/room/` draws them. `paint.js` has the drawing tools and shared objects, `scene.js` the view outside, `daylight.js` the times of day, and `room.js` the lighting.
 - `src/x/` handles X. `routes.js` decides what stays open, and `bridge.js` is the only place that knows how X's page is put together. If X changes something, start there.
 
 OnlyWriter is an independent project and isn't affiliated with X.
