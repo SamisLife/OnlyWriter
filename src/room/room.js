@@ -6,7 +6,13 @@
   const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   const TAILS = 5;
   const FPS = 20;
+  // What each color of light looks like once writing switches it on.
+  const LIGHTS = [[1, 0.56, 0.18], [1, 0.7, 0.36], [1, 0.56, 0.18], [1, 0.2, 0.5], [0.22, 0.72, 1], [0.25, 1, 0.5], [1, 0.16, 0.1]];
+  const WARM = [1, 0.58, 0.18];
   const SPINES = [[150, 62, 58], [206, 160, 74], [58, 110, 118], [214, 200, 168], [92, 70, 120], [178, 98, 62], [74, 116, 84], [186, 118, 128], [62, 78, 128], [120, 126, 122]];
+
+  // Unless a room says otherwise, what moves is a cat's tail: two flicks, then a rest.
+  const flick = (time) => { const t = time % 11; return t < 2.4 ? Math.sin((t / 2.4) * Math.PI * 4 - Math.PI / 2) * 0.5 + 0.5 : 0; };
 
   // Smooth drifting noise for clouds and steam.
   const NS = 64;
@@ -104,9 +110,10 @@
   }
 
   OW.Room = class Room {
-    constructor(canvas, { cell = null, onFrame } = {}) {
+    constructor(canvas, { cell = null, onFrame, room = '' } = {}) {
       this.canvas = canvas;
       this.cell = cell;
+      this.scene = OW.findRoom(room);
       this.onFrame = onFrame;
       this.screen = new Screen(canvas);
       this.hour = null;      // null follows the real clock
@@ -141,7 +148,14 @@
     typed() { this.energy = Math.min(1, this.energy + 0.055 * (1.15 - this.energy)); this.lastKey = performance.now(); }
 
     setHour(h) { this.hour = h; }
+    setRoom(id) {
+      const scene = OW.findRoom(id);
+      if (scene === this.scene) return;
+      this.scene = scene;
+      this.build();
+    }
     currentHour() {
+      if (this.scene.hour !== undefined) return this.scene.hour; // some rooms are always the same time
       if (this.hour !== null) return this.hour;
       const d = new Date();
       return d.getHours() + d.getMinutes() / 60;
@@ -185,7 +199,7 @@
       this.screen.resize(this.cols, this.rows, this.glyphs);
 
       const n = this.cols * this.rows;
-      this.L = OW.layout(W, H);
+      this.L = OW.layout(W, H, this.scene);
       this.alpha = new Float32Array(n * 6);
       this.lum = new Float32Array(n * 6);
       this.rgb = new Float32Array(n * 3);
@@ -212,23 +226,25 @@
       };
       const color = make();
       const normal = make();
-      const { cat, u } = this.L;
-      const box = [
-        clamp(Math.floor((cat.x + 20 * u) / this.cw), 0, this.cols), clamp(Math.floor((cat.y - 80 * u) / this.ch), 0, this.rows),
-        clamp(Math.ceil((cat.x + 175 * u) / this.cw), 0, this.cols), clamp(Math.ceil((cat.y + 26 * u) / this.ch), 0, this.rows),
-      ];
+      // Paint every pose of the part that moves, ending on the one at rest.
       this.tails = [];
+      let box = null;
       for (let t = TAILS - 1; t >= 0; t--) {
         for (const c of [color, normal]) { c.save(); c.resetTransform(); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
-        OW.paintRoom(color, normal, this.L, t / (TAILS - 1));
-        const all = t === 0;
-        this.sample(color, normal, all ? [0, 0, this.cols, this.rows] : box);
+        this.scene.paint(new OW.Art(color, normal, this.L, t / (TAILS - 1)), this.L);
+        if (!box) {
+          const [x0, y0, x1, y1] = this.L.moving || [0, 0, 1, 1];
+          const c0 = clamp(Math.floor(x0 / this.cw), 0, this.cols - 1);
+          const r0 = clamp(Math.floor(y0 / this.ch), 0, this.rows - 1);
+          box = [c0, r0, clamp(Math.ceil(x1 / this.cw), c0 + 1, this.cols), clamp(Math.ceil(y1 / this.ch), r0 + 1, this.rows)];
+        }
+        this.sample(color, normal, t === 0 ? [0, 0, this.cols, this.rows] : box);
         this.tails[t] = this.snapshot(box);
       }
       this.box = box;
       this.tail = 0;
 
-      this.city = OW.buildCity(this.cols, this.rows, this.L, this.cw, this.ch);
+      this.view = new OW.View(this.scene, this.cols, this.rows, this.L, this.cw, this.ch);
       const drops = Math.round(this.cols * 0.5);
       this.drops = Array.from({ length: drops }, () => this.drop({}, true));
       this.shelve();
@@ -349,8 +365,8 @@
       if (now - this.lastKey > 2600) this.energy *= Math.exp(-real / 4.5);
       this.warmth += (this.energy - this.warmth) * (1 - Math.exp(-real / (this.energy > this.warmth ? 0.45 : 1.2)));
       if (!still) {
-        const cycle = this.clock % 11;
-        this.pose(cycle < 2.4 ? Math.round((Math.sin((cycle / 2.4) * Math.PI * 4 - Math.PI / 2) * 0.5 + 0.5) * (TAILS - 1)) : 0);
+        this.pose(Math.round(clamp((this.scene.sway || flick)(this.clock)) * (TAILS - 1)));
+        this.view.flatten(this.clock);
       }
       this.render(still ? 0 : dt);
       if (this.onFrame) this.onFrame(this);
@@ -397,8 +413,10 @@
 
     render(dt) {
       if (!this.L) return;
-      const { cols, rows, L, cw, ch, city, glyphs, ink, paper, alpha, lum, rgb, cover, ao, lw, ll, dist, beam, bulb, desk, wet, wetGlyph } = this;
+      const { cols, rows, L, cw, ch, view, glyphs, ink, paper, alpha, lum, rgb, cover, ao, lw, ll, dist, beam, bulb, desk, wet, wetGlyph } = this;
       const D = OW.daylight(this.currentHour());
+      D.clouds = 1;
+      if (this.scene.sky) this.scene.sky(D);
       const T = this.clock;
       const w = this.warmth;
       const night = clamp(1 - (D.top[0] + D.top[1] + D.top[2]) / 0.7);
@@ -420,7 +438,7 @@
       const wr = D.win[0];
       const winRow = L.winTop / ch;
       const horizon = L.winBottom / ch;
-      const sunC = (L.arches[0].x0 + (L.arches[2].x1 - L.arches[0].x0) * clamp(D.sunX, -0.1, 1.1)) / cw;
+      const sunC = (L.winLeft + (L.winRight - L.winLeft) * clamp(D.sunX, -0.1, 1.1)) / cw;
       const sunR = horizon - 3 - D.sunY * (horizon - winRow) * 0.86;
       const sunOn = D.sun[0] + D.sun[1] > 0.02;
       const slant = (D.sunX - 0.5) * 2.4;
@@ -440,10 +458,10 @@
             const A = v < 0.36 ? D.top : D.mid;
             const Z = v < 0.36 ? D.mid : D.hor;
             const hr = A[0] + (Z[0] - A[0]) * m, hg = A[1] + (Z[1] - A[1]) * m, hb = A[2] + (Z[2] - A[2]) * m;
-            const dep = city.depth[i];
+            const dep = view.depth[i];
             const n1 = noise(c * 0.055 + T * 0.02, r * 0.17) * 0.65 + noise(c * 0.14 - T * 0.03, r * 0.4 + 9) * 0.35;
             if (dep === 0) {
-              const cloud = smooth(0.46, 0.78, n1) * (0.3 + 0.12 * (1 - night));
+              const cloud = smooth(0.46, 0.78, n1) * (0.3 + 0.12 * (1 - night)) * D.clouds;
               or = hr + (D.hor[0] * 1.1 - hr) * cloud; og = hg + (D.hor[1] * 1.1 - hg) * cloud; ob = hb + (D.hor[2] * 1.1 - hb) * cloud;
               if (sunOn) {
                 const dx = (c - sunC) * cw, dy = (r - sunR) * ch;
@@ -451,29 +469,31 @@
                 const g = Math.exp(-d2 / 26000) * 0.55 + (d2 < 900 ? 0.9 : 0);
                 or += D.sun[0] * g; og += D.sun[1] * g; ob += D.sun[2] * g;
               }
-              texture = (n1 - 0.5) * 0.26;
+              texture = (n1 - 0.5) * 0.26 * D.clouds;
             } else {
               // Further buildings sink into the haze.
               const hz = clamp(D.haze * (dep === 1 ? 0.78 : dep === 2 ? 0.42 : 0.14));
-              const k = 0.1 + (1 - night) * 0.16 + (city.face[i] ? 0.2 * (1 - night) + 0.05 : 0);
+              const k = 0.1 + (1 - night) * 0.16 + (view.face[i] ? 0.2 * (1 - night) + 0.05 : 0);
               const br = 0.022 + (D.mid[0] * 0.55 + 0.06) * k, bg = br, bb = br;
               or = br + (D.hor[0] - br) * hz; og = bg + (D.hor[1] - bg) * hz; ob = bb + (D.hor[2] - bb) * hz;
-              const lt = city.lit[i];
+              const lt = view.lit[i];
               if (lt < 1.5) {
                 // A few pale windows at rest. Writing wakes the city, nearest the lamp first.
                 const flick = lt + Math.sin(T * 0.05 + lt * 80) * 0.02;
                 const rest = D.city * 0.16;
                 const woken = rest + 0.42 * w * smooth(reach * 1.5, reach * 0.2, dist[i]);
                 const near = dep === 1 ? 0.45 : dep === 2 ? 0.7 : 0.9;
-                const p = near * (0.6 + 0.4 * hash(i));
-                if (flick < rest) { const g = 0.2 * p * (1 - w * 0.6); pr = g + 0.5 * p * w; pg = g + 0.29 * p * w; pb = g + 0.09 * p * w; }
-                else if (flick < woken) { const f = smooth(0, 0.06, woken - flick) * p * (0.28 + 0.62 * w); pr = f; pg = f * (city.hue[i] === 1 ? 0.7 : 0.56); pb = f * (city.hue[i] === 1 ? 0.36 : 0.18); }
+                const p = near * (0.6 + 0.4 * view.tone[i]);
+                const light = LIGHTS[view.hue[i]];
+                if (flick < rest) { const g = 0.2 * p * (1 - w * 0.6); const own = view.hue[i] > 2 ? light : WARM; pr = g + 0.5 * p * w * own[0]; pg = g + 0.5 * p * w * own[1]; pb = g + 0.5 * p * w * own[2]; }
+                else if (flick < woken) { const f = smooth(0, 0.06, woken - flick) * p * (0.28 + 0.62 * w); pr = f * light[0]; pg = f * light[1]; pb = f * light[2]; }
                 else { const q = 0.7 + 0.18 * night; or *= q; og *= q; ob *= q; }
               }
-              texture = city.face[i] ? 0.05 : -0.04;
+              texture = view.face[i] ? 0.05 : -0.04;
             }
             const ex = dep === 0 ? 1.1 - 0.16 * (1 - night) : 0.95 - 0.25 * (1 - night);
-            or = or * ex + pr; og = og * ex + pg; ob = ob * ex + pb;
+            const gl = view.glow[i];
+            or = or * ex + pr + gl; og = og * ex + pg + gl; ob = ob * ex + pb + gl;
             const wt = wet[i];
             if (wt > 0) { const g = (0.16 + D.hor[0]) * wt * 0.5; or += g; og += g; ob += g; }
             oL = or * 0.3 + og * 0.59 + ob * 0.11;
@@ -525,7 +545,7 @@
             key |= Math.round(s * 7) << (k * 3);
           }
           let g = top - low < 0.2 ? glyphs.flat(mean) : glyphs.pick(key);
-          if (wet[i] > 0.12 && cov < 0.4) g = wetGlyph[i];
+          if (cov < 0.4) { if (wet[i] > 0.12) g = wetGlyph[i]; else if (view.mark[i]) g = view.mark[i] - 32; }
           // Uncolored characters stay quiet, so anything lit stands out.
           const hi = Math.max(R, G, B);
           const tint = hi > 0.001 ? clamp(((hi - Math.min(R, G, B)) / hi) * 1.7) : 0;
@@ -551,7 +571,7 @@
 
     beacons(T, D) {
       if (D.city < 0.2) return;
-      for (const b of this.city.beacons) {
+      for (const b of this.view.beacons) {
         const i = b.r * this.cols + b.c;
         if (b.r < 0 || b.c >= this.cols || this.cover[i] > 0.3) continue;
         const p = Math.max(0, Math.sin(T * 1.6 + b.phase));
@@ -562,6 +582,7 @@
 
     steam(T, D, lampC) {
       const s = this.L.steam;
+      if (!s) return;
       const u = this.L.u;
       const c0 = Math.round(s.x / this.cw);
       const r0 = Math.floor(s.y / this.ch);

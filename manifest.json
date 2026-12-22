@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OnlyWriter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turns X into a quiet room for writing. No feed, just your posts.",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -38,7 +38,12 @@
         "src/x/posts.js",
         "src/room/glyphs.js",
         "src/room/daylight.js",
+        "src/room/paint.js",
         "src/room/scene.js",
+        "src/rooms/city-loft.js",
+        "src/rooms/night-train.js",
+        "src/rooms/space-station.js",
+        "src/rooms/tokyo-apartment.js",
         "src/room/room.js",
         "src/x/desk.js",
         "src/x/main.js"
