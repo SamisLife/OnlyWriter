@@ -66,6 +66,8 @@
     if (sent === 1) desk.say("That's your post on the shelf. With the extension, it goes out on X too.", [get], 15000);
   });
 
+  document.querySelector('.change').onclick = () => desk.showRooms();
+
   changed(); // the browser may have kept what was typed before a reload
   box.focus();
 })();

@@ -8,9 +8,9 @@ textarea::placeholder { color: #a0a0a3; opacity: 1; }
 .row button { flex: none; border: 0; border-radius: 99px; padding: 9px 18px; font: inherit; font-weight: 700; cursor: pointer; }
 .row button:disabled { opacity: .5; cursor: default; }
 .corner { position: fixed; z-index: 2; top: 16px; right: 16px; display: flex; gap: 8px; }
-.corner a { padding: 8px 14px; border: 1px solid rgb(255 255 255 / .11); border-radius: 10px; background: rgb(14 14 15 / .74); backdrop-filter: blur(16px); font-size: 14px; color: inherit; text-decoration: none; }
-.corner a:hover { background: rgb(50 50 52 / .8); }
+.corner :is(a, button) { padding: 8px 14px; border: 1px solid rgb(255 255 255 / .11); border-radius: 10px; background: rgb(14 14 15 / .74); backdrop-filter: blur(16px); font-size: 14px; font-family: inherit; line-height: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.corner :is(a, button):hover { background: rgb(50 50 52 / .8); }
 noscript { position: fixed; left: 16px; bottom: 16px; } noscript a { color: inherit; }
 @media (max-width: 560px) { .corner .get { display: none; } }
-/* On a phone the menu needs the space. */
-@media (max-width: 700px) { html:has(only-writer[data-menu]) :is(form, .corner) { visibility: hidden !important; } }
+/* In a small window the menu needs the space. */
+@media (max-width: 1080px) { html:has(only-writer[data-menu]) :is(form, .corner) { visibility: hidden !important; } }

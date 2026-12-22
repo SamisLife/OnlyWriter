@@ -125,6 +125,7 @@
       const list = $('.rooms ul');
       const turn = (open) => { nav.classList.toggle('picking', open); (open ? list.querySelector('.here') || list.querySelector('button') : $('.pick')).focus(); };
       $('.pick').onclick = () => turn(true);
+      this.showRooms = () => { this.pinned = false; this.tuck(false); turn(true); };
       $('.back').onclick = () => turn(false);
       nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('picking')) turn(false); });
       list.replaceChildren(...[...OW.rooms.values()].map((r) => {
