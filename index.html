@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-ow="desk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnlyWriter: try the room</title>
+<meta name="description" content="A quiet room for writing on X. No feed, just your posts. Start typing and the lamp comes on.">
+<meta name="theme-color" content="#0a0a0b">
+<meta property="og:title" content="OnlyWriter">
+<meta property="og:description" content="A quiet room for writing on X. No feed, just your posts. Start typing and the lamp comes on.">
+<meta property="og:image" content="https://samislife.github.io/OnlyWriter/docs/social.jpg">
+<meta property="og:url" content="https://samislife.github.io/OnlyWriter/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="src/x/page.css">
+<link rel="stylesheet" href="demo/demo.css">
+</head>
+<body>
+<form data-ow-composer>
+  <textarea aria-label="Post text" placeholder="Type something" rows="1" maxlength="280"></textarea>
+  <div class="row" data-testid="toolBar">
+    <p>Just a demo. Nothing gets posted.</p>
+    <button data-testid="tweetButtonInline" disabled><span>Post</span></button>
+  </div>
+</form>
+<div class="corner">
+  <a class="get" href="https://github.com/SamisLife/OnlyWriter#install">Get the extension</a>
+  <a href="https://github.com/SamisLife/OnlyWriter">Star on GitHub</a>
+</div>
+<noscript>This demo needs JavaScript. You can read about OnlyWriter <a href="https://github.com/SamisLife/OnlyWriter">on GitHub</a>.</noscript>
+<script src="src/x/store.js"></script>
+<script src="src/room/glyphs.js"></script>
+<script src="src/room/daylight.js"></script>
+<script src="src/room/scene.js"></script>
+<script src="src/room/room.js"></script>
+<script src="src/x/desk.js"></script>
+<script src="demo/demo.js"></script>
+</body>
+</html>

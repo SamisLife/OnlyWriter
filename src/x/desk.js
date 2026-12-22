@@ -40,7 +40,7 @@
   .tip p { margin: 0 0 4px; font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
   .tip time { font-size: 13px; color: var(--soft); }
 
-  .note { position: fixed; left: 50%; bottom: calc(19.5vh + 14px); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 10px 10px 16px; border-radius: 12px; font-size: 14px; background: rgb(14 14 15 / .92); pointer-events: auto; }
+  .note { position: fixed; left: 50%; bottom: calc(19.5vh + 14px); transform: translateX(-50%); width: max-content; max-width: min(680px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 10px 10px 16px; border-radius: 12px; font-size: 14px; background: rgb(14 14 15 / .92); pointer-events: auto; }
   .note span { flex: 1 1 auto; }
   .note button, .pill button { font-size: 14px; padding: 6px 12px; border-radius: 8px; background: rgb(255 255 255 / .1); }
   .note button:hover, .pill button:hover { background: rgb(255 255 255 / .18); }
