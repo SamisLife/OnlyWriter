@@ -4,7 +4,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/SamisLife/OnlyWriter/tests.yml?branch=main&label=tests&labelColor=1a1a1b)](https://github.com/SamisLife/OnlyWriter/actions/workflows/tests.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-ffbf70?labelColor=1a1a1b)](LICENSE)
 [![Chrome extension, Manifest V3](https://img.shields.io/badge/chrome-manifest_v3-ffbf70?labelColor=1a1a1b&logo=googlechrome&logoColor=white)](#install)
-[![Firefox add-on](https://img.shields.io/badge/firefox-140%2B-ffbf70?labelColor=1a1a1b&logo=firefoxbrowser&logoColor=white)](#install)
+[![Firefox add-on](https://img.shields.io/badge/firefox-153%2B-ffbf70?labelColor=1a1a1b&logo=firefoxbrowser&logoColor=white)](#install)
 [![Pull requests welcome](https://img.shields.io/badge/pull_requests-welcome-ffbf70?labelColor=1a1a1b)](#working-on-it)
 
 **[Try the room in your browser](https://samislife.github.io/OnlyWriter/)**. There's nothing to install, and nothing you write gets posted.
@@ -33,7 +33,7 @@ Pick one with **Change room** in the sidebar. Click a picture to try it.
    ```
 2. Load it in your browser:
    - **Chrome:** open `chrome://extensions` and turn on **Developer mode**. Click **Load unpacked** and choose the `OnlyWriter` folder.
-   - **Firefox (140 or newer):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `manifest.json` in the `OnlyWriter` folder. Firefox removes temporary add-ons when it closes, so repeat this after a restart.
+   - **Firefox (153 or newer):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `manifest.json` in the `OnlyWriter` folder. Firefox removes temporary add-ons when it closes, so repeat this after a restart.
 3. Open [x.com](https://x.com) while signed in.
 
 Open **My profile** once from the sidebar to bring your recent posts onto the shelf.

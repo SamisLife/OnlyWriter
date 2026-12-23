@@ -9,6 +9,8 @@ test('one manifest serves Chrome and Firefox', () => {
   assert.equal(manifest.manifest_version, 3);
   const gecko = manifest.browser_specific_settings && manifest.browser_specific_settings.gecko;
   assert.ok(gecko && /^[^@\s]+@[^@\s]+$/.test(gecko.id), 'Firefox needs an add-on id');
+  // Before 153, content scripts can't set adoptedStyleSheets, and X is left blank.
+  assert.ok(parseInt(gecko.strict_min_version, 10) >= 153, 'Firefox has to be 153 or newer');
   assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] }, 'OnlyWriter collects nothing');
 });
 
