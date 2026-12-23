@@ -46,7 +46,7 @@
       this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
       if (this.gl) {
         canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-        canvas.addEventListener('webglcontextrestored', () => { this.program(); if (this.glyphs) this.resize(this.cols, this.rows, this.glyphs); });
+        canvas.addEventListener('webglcontextrestored', () => { this.program(); if (this.onRestore) this.onRestore(); if (this.glyphs) this.resize(this.cols, this.rows, this.glyphs); });
         this.program();
       } else this.ctx = canvas.getContext('2d');
     }
@@ -110,12 +110,13 @@
   }
 
   OW.Room = class Room {
-    constructor(canvas, { cell = null, onFrame, room = '' } = {}) {
+    constructor(canvas, { cell = null, onFrame, room = '', frozen = false } = {}) {
       this.canvas = canvas;
       this.cell = cell;
       this.scene = OW.findRoom(room);
       this.onFrame = onFrame;
       this.screen = new Screen(canvas);
+      this.screen.onRestore = () => { this.stale = true; };
       this.hour = null;      // null follows the real clock
       this.warmth = 0;       // what you see
       this.energy = 0;       // what typing adds up to
@@ -124,6 +125,8 @@
       this.hover = -1;
       this.clock = 0;
       this.still = matchMedia('(prefers-reduced-motion: reduce)');
+      this.frozen = frozen;  // a still picture with the lamp off, for anyone who wants less going on
+      this.stale = true;     // a frozen room is only drawn again when something in it changed
       this.build();
       this.observer = new ResizeObserver(() => { clearTimeout(this.rz); this.rz = setTimeout(() => this.build(), 90); });
       this.observer.observe(canvas);
@@ -131,6 +134,7 @@
       const loop = (now) => {
         this.raf = requestAnimationFrame(loop);
         if (now - this.last < 1000 / FPS - 4) return;
+        if (this.frozen && !this.stale && now - this.last < 60e3) return; // once a minute, for the time of day
         const real = Math.min(2, (now - this.last) / 1000);
         this.last = now;
         this.step(Math.min(0.1, real), now, real);
@@ -140,14 +144,23 @@
     }
 
     pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
-    resume() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); } }
+    resume() { if (!this.raf) { this.last = performance.now(); this.stale = true; this.raf = requestAnimationFrame(this.loop); } }
 
     destroy() { this.pause(); clearTimeout(this.rz); this.observer.disconnect(); }
 
     // Call on every keystroke.
-    typed() { this.energy = Math.min(1, this.energy + 0.055 * (1.15 - this.energy)); this.lastKey = performance.now(); }
+    typed() { if (this.frozen) return; this.energy = Math.min(1, this.energy + 0.055 * (1.15 - this.energy)); this.lastKey = performance.now(); }
 
-    setHour(h) { this.hour = h; }
+    setHour(h) { this.hour = h; this.stale = true; }
+    freeze(yes) {
+      if (yes === this.frozen) return;
+      this.frozen = yes;
+      this.stale = true;
+      if (!yes) return;
+      this.energy = this.warmth = 0;
+      for (const s of this.spines || []) s.born = -10; // nothing stops halfway onto the shelf
+      if (this.L) this.pose(0);
+    }
     setRoom(id) {
       const scene = OW.findRoom(id);
       if (scene === this.scene) return;
@@ -167,7 +180,7 @@
       this.posts.push(post);
       this.shelve();
       const s = this.spines[this.spines.length - 1];
-      if (s) s.born = this.clock;
+      if (s && !this.frozen && !this.still.matches) s.born = this.clock;
     }
 
     recordAt(clientX, clientY) {
@@ -178,7 +191,7 @@
       if (!s) return null;
       return { post: s.post, left: b.left + s.c * this.cw, width: s.w * this.cw, top: b.top + (s.top - 1) * this.ch };
     }
-    setHover(post) { this.hover = post ? post.id : -1; }
+    setHover(post) { const id = post ? post.id : -1; if (id !== this.hover) this.stale = true; this.hover = id; }
 
     build() {
       const W = this.canvas.clientWidth;
@@ -248,7 +261,7 @@
       const drops = Math.round(this.cols * 0.5);
       this.drops = Array.from({ length: drops }, () => this.drop({}, true));
       this.shelve();
-      if (this.still.matches || document.hidden) this.render(0);
+      if (this.frozen || this.still.matches || document.hidden) this.render(0);
     }
 
     // Reads the painted room into per-character data, with lighting worked out once.
@@ -325,6 +338,7 @@
     // Newest record sits furthest right. Each spine is lettered with its post.
     shelve() {
       if (!this.L) return;
+      this.stale = true;
       const { L, cols } = this;
       this.shelfR0 = Math.ceil((L.shelfTop + 9 * L.u) / this.ch);
       this.shelfR1 = Math.min(this.rows - 1, Math.floor(L.shelfBottom / this.ch) - 1);
@@ -359,7 +373,8 @@
     }
 
     step(dt, now, real = dt) {
-      const still = this.still.matches;
+      this.stale = false;
+      const still = this.frozen || this.still.matches;
       if (!still) this.clock += dt;
       // Holds while you write, then cools over several seconds.
       if (now - this.lastKey > 2600) this.energy *= Math.exp(-real / 4.5);
@@ -420,7 +435,7 @@
       const T = this.clock;
       const w = this.warmth;
       const night = clamp(1 - (D.top[0] + D.top[1] + D.top[2]) / 0.7);
-      this.weather(dt, D.rain * 0.7);
+      this.weather(dt, this.frozen ? 0 : D.rain * 0.7); // rain stopped in midair looks like scratches
 
       // The world is black and white. Only the lamp carries color.
       const grey = (c, k) => { const g = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * k; return [g, g, g]; };
@@ -431,7 +446,8 @@
       D.win = grey(D.win, 0.26 + 0.3 * night);
 
       // Ember to full lamp: brighter, wider, and less red.
-      const bright = (0.2 + 1.25 * w) * (1 + 0.012 * Math.sin(T * 7.3) * Math.sin(T * 3.1));
+      const on = this.frozen ? 0 : 1;
+      const bright = on * (0.2 + 1.25 * w) * (1 + 0.012 * Math.sin(T * 7.3) * Math.sin(T * 3.1));
       const lampC = [1.0 * bright * 1.75, (0.4 + 0.3 * w) * bright * 1.75, (0.13 + 0.25 * w) * bright * 1.75];
       const reach = (150 + 1250 * w) * L.u;
       const ar = D.amb[0];
@@ -518,7 +534,7 @@
           }
 
           const air = beam[i] * front * (0.8 + 0.4 * noise(c * 0.2 + T * 0.1, r * 0.3 - T * 0.15));
-          const glow = bulb[i] * (0.6 + 1.6 * w);
+          const glow = on * bulb[i] * (0.6 + 1.6 * w);
           const er = lampC[0] * air * 0.62 + glow * 1.3, eg = lampC[1] * air * 0.62 + glow * (0.55 + 0.42 * w), eb = lampC[2] * air * 0.62 + glow * (0.16 + 0.5 * w);
           let R = lr * cov + or * (1 - cov) + er;
           let G = lg * cov + og * (1 - cov) + eg;
@@ -582,7 +598,7 @@
 
     steam(T, D, lampC) {
       const s = this.L.steam;
-      if (!s) return;
+      if (!s || this.frozen) return;
       const u = this.L.u;
       const c0 = Math.round(s.x / this.cw);
       const r0 = Math.floor(s.y / this.ch);
@@ -609,7 +625,7 @@
       const capG = glyphs.code('=');
       for (const s of this.spines) {
         const on = s.post.id === this.hover;
-        s.lift += ((on ? 1 : 0) - s.lift) * 0.4;
+        s.lift += ((on ? 1 : 0) - s.lift) * (this.frozen ? 1 : 0.4);
         const t = this.still.matches ? 1 : clamp((T - s.born) / 0.9);
         const drop = Math.round((1 - (1 - Math.pow(1 - t, 3))) * (this.shelfR1 - this.shelfR0 + 2));
         const fresh = Math.exp(-Math.max(0, T - s.born) / 2.4);

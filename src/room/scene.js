@@ -14,6 +14,7 @@
   // Every room file calls this once. The first one is the default.
   OW.rooms = new Map();
   OW.room = (def) => { OW.rooms.set(def.id, def); };
+  OW.NO_ROOM = 'none'; // what's saved when someone wants a plain black page instead
   OW.findRoom = (id) => OW.rooms.get(id) || OW.rooms.values().next().value;
 
   // Positions in pixels for a window of this size. A room can override any of them.

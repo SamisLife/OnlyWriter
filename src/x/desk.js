@@ -39,6 +39,12 @@
   .rooms li button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .rooms li span { font-size: 13px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
   .rooms a { display: block; margin-top: 8px; padding: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink); text-underline-offset: 3px; }
+  .calm { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding: 10px; border-top: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+  .calm + a { margin-top: 0; }
+  .calm input { appearance: none; flex: none; width: 36px; height: 21px; margin: 0; border-radius: 99px; background: #47474b; position: relative; cursor: pointer; transition: background .2s; }
+  .calm input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #f3efe9; transition: transform .2s; }
+  .calm input:checked { background: #d98f3c; }
+  .calm input:checked::after { transform: translateX(15px); }
   .menu { position: fixed; left: 16px; top: 16px; padding: 8px 14px; border-radius: 10px; font-size: 14px; opacity: 0; visibility: hidden; transition: opacity .4s .2s, visibility .4s; }
   .tucked .menu { opacity: 1; visibility: visible; }
 
@@ -59,6 +65,11 @@
 
   .room { display: none; }
   .desk .room { display: block; }
+  /* No room: the canvas stays, unseen, so clicking beside the menu still closes it. */
+  .bare .room { position: fixed; inset: 0; background: #000; }
+  .bare canvas { opacity: 0; }
+  .bare .calm { display: none; }
+  .bare h1 { background: none; }
   .desk .pill { display: none; }
   @media (max-height: 560px) { h1 { display: none; } }
   @media (max-width: 1180px) { .all:not(.tucked) h1 { opacity: 0; } }
@@ -95,6 +106,7 @@
         <div class="rooms">
           <header><strong>Rooms</strong><button class="small back" type="button">Back</button></header>
           <ul></ul>
+          <label class="calm"><span>Pause animations</span><input type="checkbox" role="switch"></label>
           <a href="${GUIDE}" target="_blank" rel="noopener">Make your own room</a>
         </div>
       </nav>
@@ -105,7 +117,7 @@
   </div>`;
 
   OW.Desk = class Desk {
-    // on: { go(where), openPost(post), room(id) }
+    // on: { go(where), openPost(post), room(id), still(yes) }
     constructor(on) {
       this.on = on;
       this.host = document.createElement('only-writer');
@@ -115,7 +127,7 @@
       root.adoptedStyleSheets = [sheet];
       root.innerHTML = HTML;
       const $ = (q) => root.querySelector(q);
-      Object.assign(this, { all: $('.all'), canvas: $('canvas'), tip: $('.tip'), note: $('.note'), pill: $('.pill'), list: $('ol'), empty: $('.empty') });
+      Object.assign(this, { all: $('.all'), canvas: $('canvas'), tip: $('.tip'), note: $('.note'), pill: $('.pill'), calm: $('.calm input'), list: $('ol'), empty: $('.empty') });
       this.posts = [];
       this.narrow = matchMedia('(max-width: 1180px)');
       this.pinned = this.narrow.matches; // tucked on purpose, so it stays that way
@@ -124,6 +136,7 @@
       $('.tuck').onclick = () => { this.pinned = true; this.tuck(true); $('.menu').focus(); };
       $('.menu').onclick = () => { this.pinned = false; this.tuck(false); $('[data-go]').focus(); };
       root.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => on.go(b.dataset.go); });
+      this.calm.onchange = () => on.still(this.calm.checked);
       this.roomList($, on);
       this.shelfEvents();
       document.documentElement.append(this.host);
@@ -137,7 +150,7 @@
       this.showRooms = () => { this.pinned = false; this.tuck(false); turn(true); };
       $('.back').onclick = () => turn(false);
       nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('picking')) turn(false); });
-      list.replaceChildren(...[...OW.rooms.values()].map((r) => {
+      list.replaceChildren(...[...OW.rooms.values(), { id: OW.NO_ROOM, name: 'No room', by: 'Just black' }].map((r) => {
         const li = document.createElement('li');
         const b = document.createElement('button');
         const by = document.createElement('span');
@@ -153,8 +166,11 @@
     }
 
     setRoom(id) {
-      this.scene = OW.findRoom(id).id;
-      if (this.room) this.room.setRoom(this.scene);
+      this.bare = id === OW.NO_ROOM;
+      this.scene = this.bare ? id : OW.findRoom(id).id;
+      this.all.classList.toggle('bare', this.bare);
+      if (this.room && !this.bare) this.room.setRoom(this.scene);
+      this.run();
       this.root.querySelectorAll('[data-room]').forEach((b) => {
         const here = b.dataset.room === this.scene;
         b.classList.toggle('here', here);
@@ -162,25 +178,40 @@
       });
     }
 
+    // Holds the room still, with its lights off.
+    setStill(yes) { this.still = this.calm.checked = yes; if (this.room) this.room.freeze(yes); }
+    // The time of day to show, or null for the real one.
+    setHour(h) { this.hour = h; if (this.room) this.room.setHour(h); }
+
     tuck(on) { this.all.classList.toggle('tucked', on); this.host.toggleAttribute('data-menu', !on); }
 
     show(kind) {
-      const desk = kind === 'desk';
-      this.all.classList.toggle('desk', desk);
-      if (!desk) { if (this.room) this.room.pause(); this.tip.hidden = true; return; }
+      this.all.classList.toggle('desk', kind === 'desk');
+      this.run();
+    }
+
+    // The room is made the first time it's seen, and only runs while it can be.
+    run() {
+      if (this.bare || !this.all.classList.contains('desk')) {
+        if (this.room) this.room.pause();
+        this.tip.hidden = true;
+        if (this.bare) this.glow(0);
+        return;
+      }
       if (this.room) { this.room.resume(); return; }
-      this.room = new OW.Room(this.canvas, {
-        room: this.scene,
-        onFrame: (r) => {
-          const v = r.warmth.toFixed(3);
-          if (v === this.lamp) return;
-          this.lamp = v;
-          this.host.style.setProperty('--lamp', v);
-          const box = document.querySelector('[data-ow-composer]');
-          if (box) box.style.setProperty('--ow-lamp', v);
-        },
-      });
+      this.room = new OW.Room(this.canvas, { room: this.scene, frozen: this.still, onFrame: (r) => this.glow(r.warmth) });
+      this.room.setHour(this.hour ?? null);
       this.room.setPosts(this.posts);
+    }
+
+    // Passes the lamp's warmth on to the sidebar and the post box.
+    glow(warmth) {
+      const v = warmth.toFixed(3);
+      if (v === this.lamp) return;
+      this.lamp = v;
+      this.host.style.setProperty('--lamp', v);
+      const box = document.querySelector('[data-ow-composer]');
+      if (box) box.style.setProperty('--ow-lamp', v);
     }
 
     ready(yes) { this.all.classList.toggle('waiting', !yes); }
@@ -220,8 +251,9 @@
 
     shelfEvents() {
       const { canvas, tip } = this;
+      const recordAt = (e) => (this.room && !this.bare ? this.room.recordAt(e.clientX, e.clientY) : null);
       canvas.addEventListener('mousemove', (e) => {
-        const hit = this.room && this.room.recordAt(e.clientX, e.clientY);
+        const hit = recordAt(e);
         if (this.room) this.room.setHover(hit && hit.post);
         canvas.style.cursor = hit ? 'pointer' : '';
         tip.hidden = !hit;
@@ -232,7 +264,7 @@
         tip.style.top = `${hit.top}px`;
       });
       canvas.addEventListener('mouseleave', () => { if (this.room) this.room.setHover(null); tip.hidden = true; });
-      canvas.addEventListener('click', (e) => { if (!this.all.classList.contains('tucked') && this.narrow.matches) return this.close(); const hit = this.room && this.room.recordAt(e.clientX, e.clientY); if (hit) this.on.openPost(hit.post); });
+      canvas.addEventListener('click', (e) => { if (!this.all.classList.contains('tucked') && this.narrow.matches) return this.close(); const hit = recordAt(e); if (hit) this.on.openPost(hit.post); });
     }
 
     // actions: [[label, fn], ...]. Leaves on its own after `ms`, or stays if ms is 0.

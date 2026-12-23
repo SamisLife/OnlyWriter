@@ -9,7 +9,8 @@
     const left = Math.ceil((s.breakUntil - Date.now()) / 60e3);
     $('on').checked = s.on;
     $('messages').checked = s.messages;
-    $('messages').disabled = $('break').disabled = !s.on;
+    $('still').checked = s.still;
+    $('messages').disabled = $('still').disabled = $('break').disabled = !s.on;
     $('break').textContent = left > 0 ? `End break (${left} min left)` : `Take a ${BREAK_MINUTES}-minute break`;
     $('break').onclick = () => store.write({ breakUntil: left > 0 ? 0 : Date.now() + BREAK_MINUTES * 60e3 });
     $('count').textContent = posts.length === 1 ? '1 post on the shelf' : `${posts.length} posts on the shelf`;
@@ -28,6 +29,7 @@
   }
   $('on').onchange = () => store.write({ on: $('on').checked, breakUntil: 0 });
   $('messages').onchange = () => store.write({ messages: $('messages').checked });
+  $('still').onchange = () => store.write({ still: $('still').checked });
   store.watch(show);
   show();
 })();

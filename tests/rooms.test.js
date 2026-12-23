@@ -58,6 +58,7 @@ function check(file, id) {
   const { OW, room } = load(file);
   if (id) {
     assert.equal(room.id, id, `the id should match the file name, ${id}`);
+    assert.notEqual(id, OW.NO_ROOM, `${id} is what "No room" is saved as, so pick another name`);
     assert.ok(room.name && room.name.length <= 24, 'name should be 1 to 24 characters, so it fits in the list');
     assert.ok(room.by && room.by.length <= 39, 'by should be your GitHub name');
   }

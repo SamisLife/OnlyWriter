@@ -23,6 +23,8 @@ Pick one with **Change room** in the sidebar. Click a picture to try it.
 |---|---|
 | [![City lights on the ground seen from orbit, with a cat floating by the window](docs/rooms/space-station.jpg)](https://samislife.github.io/OnlyWriter/#space-station)<br>**[Space station](https://samislife.github.io/OnlyWriter/#space-station)** by [SamisLife](https://github.com/SamisLife) | [![Neon signs and a red tower outside, with a lucky cat on the desk](docs/rooms/tokyo-apartment.jpg)](https://samislife.github.io/OnlyWriter/#tokyo-apartment)<br>**[Tokyo apartment](https://samislife.github.io/OnlyWriter/#tokyo-apartment)** by [SamisLife](https://github.com/SamisLife) |
 
+Want less going on? **Pause animations**, below the list of rooms and in the popup, holds the room still and keeps its lights off. **No room**, at the end of the list, gives you a plain black page.
+
 **[Make your own room](CONTRIBUTING.md#add-a-room).** It's one file, and you don't need to know anything about X or browser extensions. Your name goes next to it in the list.
 
 ## Install

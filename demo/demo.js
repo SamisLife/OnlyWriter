@@ -26,19 +26,20 @@
   const desk = new OW.Desk({
     go(where) { if (where === 'new') box.focus(); else desk.say(about[where], [get]); },
     room(id) { history.replaceState(null, '', `#${id}`); desk.setRoom(id); },
+    still(yes) { desk.setStill(yes); },
     openPost() { desk.say('In the extension, this opens the post on X.', [get]); },
   });
   desk.setPosts(posts);
-  desk.show('desk');
 
   // A link can open a room directly: #night-train, or #night-train&hour=8 for another time of day.
   function fromLink() {
     const [id, ...rest] = location.hash.slice(1).split('&');
     const hour = new URLSearchParams(rest.join('&')).get('hour');
     desk.setRoom(id);
-    desk.room.setHour(hour ? +hour || 0 : 22.5); // otherwise evening, when the lamp shows best
+    desk.setHour(hour ? +hour || 0 : 22.5); // otherwise evening, when the lamp shows best
   }
   fromLink();
+  desk.show('desk');
   window.addEventListener('hashchange', fromLink);
   desk.ready(true);
 
