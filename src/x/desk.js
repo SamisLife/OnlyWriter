@@ -61,6 +61,15 @@
   .desk .room { display: block; }
   .desk .pill { display: none; }
   @media (max-height: 560px) { h1 { display: none; } }
+  @media (max-width: 1180px) { .all:not(.tucked) h1 { opacity: 0; } }
+  /* Phones: sit higher, clear of the keyboard, with room for thumbs. Keep 15vh in step with page.css. */
+  @media (max-width: 600px) {
+    h1 { bottom: auto; top: calc(15vh - 12px); transform: translate(-50%, -100%); font-size: 20px; }
+    .pill { top: auto; bottom: 16px; }
+    li button { padding: 11px 10px; }
+    .menu, .small { padding: 11px 14px; }
+    nav { height: min(calc(100vh - 32px), 560px); }
+  }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }`;
 
   const HTML = `
@@ -108,7 +117,7 @@
       const $ = (q) => root.querySelector(q);
       Object.assign(this, { all: $('.all'), canvas: $('canvas'), tip: $('.tip'), note: $('.note'), pill: $('.pill'), list: $('ol'), empty: $('.empty') });
       this.posts = [];
-      this.narrow = matchMedia('(max-width: 1080px)');
+      this.narrow = matchMedia('(max-width: 1180px)');
       this.pinned = this.narrow.matches; // tucked on purpose, so it stays that way
       this.tuck(this.pinned);
       this.narrow.addEventListener('change', () => { this.pinned = this.narrow.matches; this.tuck(this.pinned); });
@@ -182,8 +191,11 @@
       if (this.room) this.room.typed();
       this.tuck(true);
       clearTimeout(this.back);
-      this.back = setTimeout(() => { if (!this.pinned) this.tuck(false); }, 5000);
+      this.back = setTimeout(() => { if (!this.pinned && !this.narrow.matches) this.tuck(false); }, 5000);
     }
+
+    // On narrow screens the menu covers the post box, so it closes once it's been used.
+    close() { if (this.narrow.matches) { this.pinned = true; this.tuck(true); } }
 
     // Oldest first. The one marked fresh drops onto the shelf.
     setPosts(posts, fresh) {
@@ -220,7 +232,7 @@
         tip.style.top = `${hit.top}px`;
       });
       canvas.addEventListener('mouseleave', () => { if (this.room) this.room.setHover(null); tip.hidden = true; });
-      canvas.addEventListener('click', (e) => { const hit = this.room && this.room.recordAt(e.clientX, e.clientY); if (hit) this.on.openPost(hit.post); });
+      canvas.addEventListener('click', (e) => { if (!this.all.classList.contains('tucked') && this.narrow.matches) return this.close(); const hit = this.room && this.room.recordAt(e.clientX, e.clientY); if (hit) this.on.openPost(hit.post); });
     }
 
     // actions: [[label, fn], ...]. Leaves on its own after `ms`, or stays if ms is 0.

@@ -41,7 +41,7 @@
       if (!scope) return;
       const button = scope.querySelector(S.send);
       if (button && (button.disabled || button.getAttribute('aria-disabled') === 'true')) return;
-      const box = scope.querySelector('[contenteditable="true"]');
+      const box = scope.querySelector(S.editable);
       const text = box ? textOf(box) : '';
       const media = !!scope.querySelector('[data-testid="attachments"]');
       if (!text && !media) return;

@@ -23,6 +23,9 @@
   let leaving = 0;     // when we started leaving a closed page
   let focused = false;
   let told = false;    // already said the composer is missing
+  let phone = session.get('phone', false); // X's phone layout, where the post box has its own page
+  let tries = 0;       // times we opened that page without finding the box
+  const home = () => (phone ? '/compose/post' : '/home');
 
   const desk = new OW.Desk({
     go(where) {
@@ -82,6 +85,7 @@
 
   function focus() {
     const c = x.composer();
+    desk.close();
     if (c) c.textbox.focus();
   }
 
@@ -98,7 +102,7 @@
       showBreak();
       return;
     }
-    const r = OW.route(location.pathname, { ...settings, trail });
+    const r = OW.route(location.pathname, { ...settings, trail, phone });
     const arrived = !here || here.kind !== r.kind;
     here = r;
     if (r.kind !== 'closed') leaving = 0;
@@ -111,7 +115,7 @@
       mode('open');
       desk.show('open');
       desk.hush();
-      desk.bar('', 'Back to desk', () => x.go('/home'));
+      desk.bar('', 'Back to desk', () => x.go(home()));
       return;
     }
     mode('desk');
@@ -139,8 +143,8 @@
       return;
     }
     session.set('shut', { what: r.what, url: location.pathname + location.search });
-    if (document.readyState === 'loading') location.replace('/home');
-    else x.go('/home');
+    if (document.readyState === 'loading') location.replace(home());
+    else x.go(home());
   }
 
   function showBreak() {
@@ -173,6 +177,7 @@
       moreAt = Infinity;
       apply();
     }
+    if (!phone && x.phone()) { phone = true; session.set('phone', true); apply(); }
     const handle = x.handle();
     if (handle && handle !== settings.handle) { save({ handle }); apply(); }
     if (settings.handle !== shelfOf) loadShelf();
@@ -185,7 +190,7 @@
       if (document.querySelector('[data-testid="loginButton"], a[href="/login"]') || Date.now() - since > 8000) mode('off');
       return;
     }
-    if (here.kind === 'closed' && Date.now() - leaving > 2000) { leaving = Date.now(); location.replace('/home'); return; }
+    if (here.kind === 'closed' && Date.now() - leaving > 2000) { leaving = Date.now(); location.replace(home()); return; }
     trimPage();
     if (!outbox.pending) gather();
     if (here.kind !== 'desk') return;
@@ -193,11 +198,15 @@
     const c = x.composer();
     desk.ready(!!c);
     if (c) {
+      tries = 0;
       x.lift(c);
       outbox.learn(c.root);
       desk.writing(!!x.textOf(c.textbox));
       if (told) { told = false; desk.hush(); }
       if (!focused) { focused = true; if (document.activeElement === document.body && !document.querySelector(x.S.dialog)) c.textbox.focus(); }
+    } else if (phone && location.pathname === '/home' && tries < 3) {
+      tries += 1;
+      x.go(home());
     } else if (!told && Date.now() - since > 12000) {
       told = true;
       desk.say("Can't find X's post box. X may have changed its page.", [
@@ -223,7 +232,7 @@
   // Writing warms the lamp, whether it's typed, dictated or picked. X handles deleting
   // and new lines itself, so those only show up as key presses.
   const wrote = (e) => {
-    if (!here || here.kind !== 'desk' || !(e.target instanceof Element) || !e.target.closest('[contenteditable="true"]')) return;
+    if (!here || here.kind !== 'desk' || !(e.target instanceof Element) || !e.target.closest(x.S.editable)) return;
     if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || (e.key !== 'Backspace' && e.key !== 'Enter'))) return;
     desk.typed();
     soon();

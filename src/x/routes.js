@@ -13,7 +13,7 @@
   const CLOSED_I = new Set(['grok', 'trending', 'trends', 'events', 'topics', 'lists', 'communities', 'spaces', 'broadcasts', 'bookmarks', 'connect_people', 'related_users', 'timeline', 'moments', 'news', 'birdwatch', 'communitynotes']);
   const OWN_CLOSED = new Set(['likes', 'lists', 'topics', 'communities']);
 
-  // ctx: { handle, messages, trail } where trail is a Set of post ids reached from a reply to you.
+  // ctx: { handle, messages, trail, phone } where trail is a Set of post ids reached from a reply to you.
   OW.route = function route(pathname, ctx = {}) {
     const parts = pathname.split('/').filter(Boolean);
     const a = (parts[0] || '').toLowerCase();
@@ -23,7 +23,8 @@
 
     if (!a) return { kind: 'system' };
     if (a === 'home') return { kind: 'desk' };
-    if (a === 'compose') return { kind: 'desk' };
+    // On phones, drafts and the photo editor are pages of their own instead of pop-ups.
+    if (a === 'compose') return ctx.phone && c ? { kind: 'open', page: 'compose' } : { kind: 'desk' };
     if (a === 'notifications' && b === 'mentions') return { kind: 'open', page: 'replies' };
     if (a === 'messages' || (a === 'i' && b === 'chat')) return ctx.messages ? { kind: 'open', page: 'messages' } : { kind: 'closed', what: 'Messages' };
     if (a === 'i') {

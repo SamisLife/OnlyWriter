@@ -14,4 +14,6 @@ input:checked { background: #d98f3c; }
 input:checked::after { transform: translateX(15px); }
 .shelf { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
 .shelf button { color: #f3efe9; font-size: 13px; padding: 5px 10px; }
+/* Firefox for Android opens this as a full page. */
+@media (pointer: coarse) { body { width: auto; } .row { min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

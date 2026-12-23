@@ -27,14 +27,32 @@ html[data-ow="desk"] [data-ow-composer] {
 /* X may be set to a light theme. The desk is always dark. */
 html[data-ow="desk"] [data-ow-composer] [contenteditable="true"] { color: #f3efe9 !important; caret-color: #ffbf70; max-height: 30vh; overflow-y: auto; scrollbar-width: thin; }
 html[data-ow="desk"] [data-ow-composer] [contenteditable="true"] span:not([style*="color"]) { color: inherit; }
+html[data-ow="desk"] [data-ow-composer] textarea { color: #f3efe9 !important; background: transparent !important; caret-color: #ffbf70; max-height: 19vh; }
+html[data-ow="desk"] [data-ow-composer] textarea::placeholder { color: #a0a0a3 !important; opacity: 1; }
 html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-root, html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-inner { color: #a0a0a3 !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"] { max-height: 30vh; overflow-y: auto; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="toolBar"] svg { color: #c9c9cb !important; }
 /* X paints a solid box behind the reply setting and toolbar, which is white in its light theme. */
 html[data-ow="desk"] [data-ow-composer] :is([data-testid="toolBar"], div:has([data-testid="toolBar"]), div:has(> [data-testid="toolBar"]) > div) { background-color: transparent !important; border-color: rgb(255 255 255 / .11) !important; }
-html[data-ow="desk"] [data-ow-composer] button:not([data-testid="toolBar"] *, [data-testid="attachments"] *, [role="listbox"] *) :is(div, span, svg) { color: #c9c9cb !important; }
+html[data-ow="desk"] [data-ow-composer] button:not([data-testid="tweetButton"], [data-testid="toolBar"] *, [data-testid="attachments"] *, [role="listbox"] *) :is(div, span, svg) { color: #c9c9cb !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButtonInline"] { background: color-mix(in oklab, #ffbf70 calc(var(--ow-lamp) * 130%), #c9c9cb) !important; border-color: transparent !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButtonInline"] * { color: #20140a !important; }
+
+/* X's phone layout: its bottom bar and round post button lead back to the feed. */
+html:is([data-ow="desk"], [data-ow="open"]) :is([data-testid="BottomBar"], [data-testid="FloatingActionButtons_Tweet_Button"]),
+html[data-ow="desk"] :is(#layers [data-testid="TopNavBar"], [data-ow-composer] [data-testid="app-bar-back"]) { display: none !important; }
+html[data-ow="desk"] [data-ow-composer] div:has([data-testid="tweetButton"]) { background-color: transparent !important; backdrop-filter: none !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButton"] { background: color-mix(in oklab, #ffbf70 calc(var(--ow-lamp) * 130%), #c9c9cb) !important; border-color: transparent !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButton"] * { color: #20140a !important; }
+@media (max-width: 600px) {
+  html[data-ow="desk"] [data-ow-composer] { top: 15vh !important; }
+  html[data-ow="desk"] [data-ow-composer], html[data-ow="desk"] [data-ow-fit] { height: auto !important; min-height: 0 !important; flex-grow: 0 !important; }
+  html[data-ow="desk"] [data-ow-fit] div:not(:has(textarea)) { border-color: rgb(255 255 255 / .11) !important; }
+}
+/* The menu needs the room the post box takes on narrow screens. */
+@media (max-width: 1180px) {
+  html[data-ow="desk"]:has(only-writer[data-menu]) [data-ow-composer], html[data-ow="desk"]:has(only-writer[data-menu]) [data-ow-composer] * { visibility: hidden !important; pointer-events: none !important; }
+}
 
 /* Your own pages: X as usual, without the parts that lead back to the feed. */
 html[data-ow="open"] header[role="banner"], html[data-ow="open"] [data-testid="sidebarColumn"] { visibility: hidden !important; }

@@ -23,3 +23,9 @@
 /* X paints this box solid, which shows when its theme is light. */
 .x-sticky, .x-sticky [data-testid="toolBar"] { background-color: rgb(255, 255, 255); }
 .x-reply { padding: 8px 0; border-bottom: 1px solid rgb(239, 243, 244); } .x-reply button { border: 0; background: none; } .x-reply div { display: flex; gap: 6px; align-items: center; color: rgb(29, 155, 240); font-weight: 700; } .x-reply svg { width: 16px; }
+/* X's phone layout. */
+.p-top { display: flex; align-items: center; gap: 14px; padding: 8px 12px; } .p-top > button:not([data-testid="tweetButton"]) { border: 0; background: none; }
+.p-post { min-height: 100vh; display: flex; flex-direction: column; background: #fff; } .p-post .x-sticky { margin-top: auto; padding: 8px 12px; }
+.p-post textarea { width: 100%; border: 0; outline: 0; font: inherit; resize: none; }
+.p-tabs { position: fixed; inset: auto 0 0; display: flex; justify-content: space-around; padding: 14px; background: #fff; border-top: 1px solid #ddd; }
+.p-fab { position: fixed; right: 16px; bottom: 70px; width: 52px; height: 52px; border-radius: 50%; background: rgb(29, 155, 240); }

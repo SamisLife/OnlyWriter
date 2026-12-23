@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OnlyWriter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Turns X into a quiet room for writing. No feed, just your posts.",
   "minimum_chrome_version": "111",
   "browser_specific_settings": {
@@ -13,6 +13,9 @@
           "none"
         ]
       }
+    },
+    "gecko_android": {
+      "strict_min_version": "153.0"
     }
   },
   "permissions": [

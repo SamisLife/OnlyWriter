@@ -7,6 +7,11 @@ const kind = (p, ctx = me) => route(p, ctx).kind;
 test('writing happens on the desk', () => {
   for (const p of ['/home', '/compose/post', '/compose/post/unsent/drafts']) assert.equal(kind(p), 'desk', p);
 });
+test('on phones, drafts and other post pages are open', () => {
+  const phone = { ...me, phone: true };
+  assert.equal(kind('/compose/post', phone), 'desk');
+  assert.equal(kind('/compose/post/unsent/drafts', phone), 'open');
+});
 test('feeds are closed', () => {
   for (const p of ['/explore', '/explore/tabs/trending', '/search', '/notifications', '/jobs', '/i/grok', '/i/bookmarks', '/i/trending/1', '/i/lists/3', '/i/jf/stories/home', '/hashtag/x']) assert.equal(kind(p), 'closed', p);
 });
