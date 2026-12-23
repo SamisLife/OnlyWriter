@@ -205,8 +205,8 @@
       if (told) { told = false; desk.hush(); }
       if (!focused) { focused = true; if (document.activeElement === document.body && !document.querySelector(x.S.dialog)) c.textbox.focus(); }
     } else if (phone && location.pathname === '/home' && tries < 3) {
-      tries += 1;
-      x.go(home());
+      // After posting, X lands here first. Wait for its button, since a reload would flash.
+      if (document.readyState === 'loading') { tries += 1; location.replace(home()); } else if (x.canOpen() || Date.now() - since > 4000) { tries += 1; x.go(home()); }
     } else if (!told && Date.now() - since > 12000) {
       told = true;
       desk.say("Can't find X's post box. X may have changed its page.", [

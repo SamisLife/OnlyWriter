@@ -34,6 +34,7 @@ Pick one with **Change room** in the sidebar. Click a picture to try it.
 2. Load it in your browser:
    - **Chrome:** open `chrome://extensions` and turn on **Developer mode**. Click **Load unpacked** and choose the `OnlyWriter` folder.
    - **Firefox (153 or newer):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `manifest.json` in the `OnlyWriter` folder. Firefox removes temporary add-ons when it closes, so repeat this after a restart.
+   - **Firefox for Android:** it works on phones too, but Firefox there only installs from Mozilla's add-on site. A listing is on the way.
 3. Open [x.com](https://x.com) while signed in.
 
 Open **My profile** once from the sidebar to bring your recent posts onto the shelf.

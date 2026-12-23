@@ -47,12 +47,21 @@ html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButton"] * { color: #
 @media (max-width: 600px) {
   html[data-ow="desk"] [data-ow-composer] { top: 15vh !important; }
   html[data-ow="desk"] [data-ow-composer], html[data-ow="desk"] [data-ow-fit] { height: auto !important; min-height: 0 !important; flex-grow: 0 !important; }
+  /* X takes the tools away while it sends. Hold the box's size so it doesn't jump. */
+  html[data-ow="desk"] [data-ow-composer] { min-height: 290px !important; }
   html[data-ow="desk"] [data-ow-fit] div:not(:has(textarea)) { border-color: rgb(255 255 255 / .11) !important; }
 }
 /* The menu needs the room the post box takes on narrow screens. */
 @media (max-width: 1180px) {
   html[data-ow="desk"]:has(only-writer[data-menu]) [data-ow-composer], html[data-ow="desk"]:has(only-writer[data-menu]) [data-ow-composer] * { visibility: hidden !important; pointer-events: none !important; }
 }
+
+/* X's blue would stand out here: its button fades from blue, and so do its notices and loading bar. */
+html[data-ow="desk"] [data-ow-composer] :is([data-testid="tweetButton"], [data-testid="tweetButtonInline"]) { transition: none !important; }
+html[data-ow="desk"] [data-testid="toast"], html[data-ow="desk"] [data-testid="toast"] > div { background-color: #1b1a19 !important; color: #f3efe9 !important; }
+html[data-ow="desk"] [data-testid="toast"] :is(a, a *, button, button *) { color: #ffbf70 !important; }
+html[data-ow="desk"] [data-ow-composer] [role="progressbar"]:not([data-testid="toolBar"] *) div { background-color: #ffbf70 !important; }
+html[data-ow="desk"] [role="progressbar"]:not([data-ow-composer] *, #layers *) { visibility: hidden !important; }
 
 /* Your own pages: X as usual, without the parts that lead back to the feed. */
 html[data-ow="open"] header[role="banner"], html[data-ow="open"] [data-testid="sidebarColumn"] { visibility: hidden !important; }

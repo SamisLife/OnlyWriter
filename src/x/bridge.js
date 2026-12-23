@@ -12,6 +12,7 @@
     toast: '[data-testid="toast"]',
     dialog: '[role="dialog"]',
     // Only on phones: the round button that opens the post page, and the bar along the bottom.
+    opener: 'a[data-testid="FloatingActionButtons_Tweet_Button"]',
     phone: '[data-testid="FloatingActionButtons_Tweet_Button"], #layers nav [data-testid^="AppTabBar_"]',
     me: '[data-ow-composer] [data-testid^="UserAvatar-Container-"]:not([data-testid$="-unknown"])',
   };
@@ -79,9 +80,12 @@
       document.querySelectorAll('[data-ow-fit]').forEach((e) => e.removeAttribute('data-ow-fit'));
     },
 
+    // Whether X has drawn the button that opens the post page without a reload.
+    canOpen: () => !!document.querySelector(S.opener),
+
     // Moves around X without reloading when X has a link for it.
     go(path) {
-      const link = [...document.querySelectorAll('header a[href], nav a[href], a[data-testid="FloatingActionButtons_Tweet_Button"]')].find((a) => a.getAttribute('href').toLowerCase() === path.toLowerCase());
+      const link = [...document.querySelectorAll(`header a[href], nav a[href], ${S.opener}`)].find((a) => a.getAttribute('href').toLowerCase() === path.toLowerCase());
       if (link) link.click();
       else location.assign(path);
     },
