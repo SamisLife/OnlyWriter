@@ -110,9 +110,10 @@
   }
 
   OW.Room = class Room {
-    constructor(canvas, { cell = null, onFrame, room = '', frozen = false } = {}) {
+    constructor(canvas, { cell = null, size = null, onFrame, room = '', frozen = false, dark = false } = {}) {
       this.canvas = canvas;
       this.cell = cell;
+      this.size = size;      // a fixed [width, height] for a single picture, which doesn't run by itself
       this.scene = OW.findRoom(room);
       this.onFrame = onFrame;
       this.screen = new Screen(canvas);
@@ -126,11 +127,13 @@
       this.clock = 0;
       this.still = matchMedia('(prefers-reduced-motion: reduce)');
       this.frozen = frozen;  // a still picture with the lamp off, for anyone who wants less going on
+      this.dark = dark;      // the lamp stays off, but everything still moves
       this.stale = true;     // a frozen room is only drawn again when something in it changed
       this.build();
+      this.last = 0;
+      if (size) return;
       this.observer = new ResizeObserver(() => { clearTimeout(this.rz); this.rz = setTimeout(() => this.build(), 90); });
       this.observer.observe(canvas);
-      this.last = 0;
       const loop = (now) => {
         this.raf = requestAnimationFrame(loop);
         if (now - this.last < 1000 / FPS - 4) return;
@@ -146,10 +149,16 @@
     pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
     resume() { if (!this.raf) { this.last = performance.now(); this.stale = true; this.raf = requestAnimationFrame(this.loop); } }
 
-    destroy() { this.pause(); clearTimeout(this.rz); this.observer.disconnect(); }
+    destroy() {
+      this.pause();
+      clearTimeout(this.rz);
+      if (this.observer) this.observer.disconnect();
+      const lose = this.screen.gl && this.screen.gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext(); // browsers only allow a few of these at a time
+    }
 
     // Call on every keystroke.
-    typed() { if (this.frozen) return; this.energy = Math.min(1, this.energy + 0.055 * (1.15 - this.energy)); this.lastKey = performance.now(); }
+    typed() { if (this.frozen || this.dark) return; this.energy = Math.min(1, this.energy + 0.055 * (1.15 - this.energy)); this.lastKey = performance.now(); }
 
     setHour(h) { this.hour = h; this.stale = true; }
     freeze(yes) {
@@ -160,6 +169,12 @@
       this.energy = this.warmth = 0;
       for (const s of this.spines || []) s.born = -10; // nothing stops halfway onto the shelf
       if (this.L) this.pose(0);
+    }
+    setDark(yes) {
+      if (yes === this.dark) return;
+      this.dark = yes;
+      this.stale = true;
+      if (yes) this.energy = this.warmth = 0;
     }
     setRoom(id) {
       const scene = OW.findRoom(id);
@@ -172,6 +187,15 @@
       if (this.hour !== null) return this.hour;
       const d = new Date();
       return d.getHours() + d.getMinutes() / 60;
+    }
+
+    // How loud each sound should be right now. Rain is only heard while it's raining.
+    soundscape() {
+      const sky = OW.daylight(this.currentHour());
+      if (this.scene.sky) this.scene.sky(sky);
+      const mix = { ...(this.scene.sound || { rain: 1, air: 0.5 }) };
+      if (mix.rain) mix.rain *= Math.min(1, sky.rain);
+      return mix;
     }
 
     // Oldest first: [{ id, text, date }]
@@ -194,10 +218,9 @@
     setHover(post) { const id = post ? post.id : -1; if (id !== this.hover) this.stale = true; this.hover = id; }
 
     build() {
-      const W = this.canvas.clientWidth;
-      const H = this.canvas.clientHeight;
+      const [W, H] = this.size || [this.canvas.clientWidth, this.canvas.clientHeight];
       if (!W || !H) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = this.size ? 1 : Math.min(2, window.devicePixelRatio || 1);
       // Smaller windows get smaller characters, so objects keep their shape.
       const [cellW, cellH] = this.cell || (Math.min(W / 1440, H / 900) < 0.86 ? [5, 9] : [6, 11]);
       const cwD = Math.round(cellW * dpr);
@@ -446,7 +469,7 @@
       D.win = grey(D.win, 0.26 + 0.3 * night);
 
       // Ember to full lamp: brighter, wider, and less red.
-      const on = this.frozen ? 0 : 1;
+      const on = this.frozen || this.dark ? 0 : 1;
       const bright = on * (0.2 + 1.25 * w) * (1 + 0.012 * Math.sin(T * 7.3) * Math.sin(T * 3.1));
       const lampC = [1.0 * bright * 1.75, (0.4 + 0.3 * w) * bright * 1.75, (0.13 + 0.25 * w) * bright * 1.75];
       const reach = (150 + 1250 * w) * L.u;
@@ -508,7 +531,13 @@
               texture = view.face[i] ? 0.05 : -0.04;
             }
             const ex = dep === 0 ? 1.1 - 0.16 * (1 - night) : 0.95 - 0.25 * (1 - night);
-            const gl = view.glow[i];
+            let gl = view.glow[i];
+            if (view.flows && view.pace[i]) {
+              // Glowing gas or water: brighter patches run along it, and writing heats it up.
+              gl *= 0.35 + 1.3 * smooth(0.2, 0.8, noise(view.along[i] - T * view.pace[i], view.lane[i]));
+              const heat = view.heat[i] * w * smooth(reach * 1.7, reach * 0.3, dist[i]);
+              if (heat > 0) { const light = LIGHTS[view.hue[i]]; pr += gl * heat * light[0]; pg += gl * heat * light[1]; pb += gl * heat * light[2]; gl *= 1 - 0.5 * Math.min(1, heat); }
+            }
             or = or * ex + pr + gl; og = og * ex + pg + gl; ob = ob * ex + pb + gl;
             const wt = wet[i];
             if (wt > 0) { const g = (0.16 + D.hor[0]) * wt * 0.5; or += g; og += g; ob += g; }

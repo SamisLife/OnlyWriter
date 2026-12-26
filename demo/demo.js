@@ -27,6 +27,9 @@
     go(where) { if (where === 'new') box.focus(); else desk.say(about[where], [get]); },
     room(id) { history.replaceState(null, '', `#${id}`); desk.setRoom(id); },
     still(yes) { desk.setStill(yes); },
+    dark(yes) { desk.setDark(yes); },
+    sound(yes) { desk.setSound(yes); },
+    welcomed() {},
     openPost() { desk.say('In the extension, this opens the post on X.', [get]); },
   });
   desk.setPosts(posts);
@@ -64,7 +67,9 @@
     desk.setPosts(posts.slice(), post);
     box.value = '';
     changed();
-    if (sent === 1) desk.say("That's your post on the shelf. With the extension, it goes out on X too.", [get], 15000);
+    const picture = ['Make a picture', () => desk.picture(post)];
+    if (sent === 1) desk.say("That's your post on the shelf. With the extension, it goes out on X too.", [picture, get], 15000);
+    else desk.say("It's on your shelf.", [picture]);
   });
 
   document.querySelector('.change').onclick = () => desk.showRooms();

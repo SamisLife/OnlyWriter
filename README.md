@@ -22,8 +22,11 @@ Pick one with **Change room** in the sidebar. Click a picture to try it.
 | [![Tall arched windows over a city at night, with a cat on the desk](docs/rooms/city-loft.jpg)](https://samislife.github.io/OnlyWriter/#city-loft)<br>**[City loft](https://samislife.github.io/OnlyWriter/#city-loft)** by [SamisLife](https://github.com/SamisLife) | [![A sleeper car with red curtains, passing mountains and small villages](docs/rooms/night-train.jpg)](https://samislife.github.io/OnlyWriter/#night-train)<br>**[Night train](https://samislife.github.io/OnlyWriter/#night-train)** by [SamisLife](https://github.com/SamisLife) |
 |---|---|
 | [![City lights on the ground seen from orbit, with a cat floating by the window](docs/rooms/space-station.jpg)](https://samislife.github.io/OnlyWriter/#space-station)<br>**[Space station](https://samislife.github.io/OnlyWriter/#space-station)** by [SamisLife](https://github.com/SamisLife) | [![Neon signs and a red tower outside, with a lucky cat on the desk](docs/rooms/tokyo-apartment.jpg)](https://samislife.github.io/OnlyWriter/#tokyo-apartment)<br>**[Tokyo apartment](https://samislife.github.io/OnlyWriter/#tokyo-apartment)** by [SamisLife](https://github.com/SamisLife) |
+| [![A black hole with its glowing disk bent into a ring, and a cat watching it](docs/rooms/black-hole.jpg)](https://samislife.github.io/OnlyWriter/#black-hole)<br>**[Black hole](https://samislife.github.io/OnlyWriter/#black-hole)** by [SamisLife](https://github.com/SamisLife) | |
 
-Want less going on? **Pause animations**, below the list of rooms and in the popup, holds the room still and keeps its lights off. **No room**, at the end of the list, gives you a plain black page.
+**Sound**, below the list of rooms, adds rain, rails or the hum of a station. It's off until you turn it on.
+
+Want less going on? **Pause animations**, below the list of rooms and in the popup, holds the room still and keeps its lights off. **Keep lamp off** leaves the room moving, but nothing lights up when you write. **No room**, at the end of the list, gives you a plain black page.
 
 **[Make your own room](CONTRIBUTING.md#add-a-room).** It's one file, and you don't need to know anything about X or browser extensions. Your name goes next to it in the list.
 
@@ -42,6 +45,15 @@ Want less going on? **Pause animations**, below the list of rooms and in the pop
 Open **My profile** once from the sidebar to bring your recent posts onto the shelf.
 
 It should also work in other Chromium browsers, such as Arc, Brave and Edge. It doesn't change the X app on your phone.
+
+## Your posts
+
+- **Make a picture.** After you post, or from any post on your shelf, OnlyWriter can turn your words into a picture of them in your room. It's drawn in your browser, and goes nowhere unless you save or copy it.
+- **See all.** Opens your whole shelf, by month, with search. It only knows the posts it has seen, so scroll through **My profile** to bring in older ones.
+
+## Write first
+
+If closing the feed for good is too much, turn on **Write first** in the popup. X stays closed until you've written something, then it's open for the rest of the day. Posting counts, and so does writing 100 characters without posting them. A new day starts at 4 am.
 
 ## What stays open
 
@@ -84,7 +96,7 @@ node --test tests/*.test.js
 ```
 
 - `src/rooms/` has the rooms, one file each.
-- `src/room/` draws them. `paint.js` has the drawing tools and shared objects, `scene.js` the view outside, `daylight.js` the times of day, and `room.js` the lighting.
+- `src/room/` draws them. `paint.js` has the drawing tools and shared objects, `scene.js` the view outside, `daylight.js` the times of day, `room.js` the lighting, `sound.js` what you hear, and `picture.js` the pictures of your posts.
 - `src/x/` handles X. `routes.js` decides what stays open, and `bridge.js` is the only place that knows how X's page is put together. If X changes something, start there.
 
 OnlyWriter is an independent project and isn't affiliated with X.

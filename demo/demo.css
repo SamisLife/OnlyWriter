@@ -14,3 +14,4 @@ noscript { position: fixed; left: 16px; bottom: 16px; } noscript a { color: inhe
 @media (max-width: 560px) { .corner .get { display: none; } }
 /* In a small window the menu needs the space. */
 @media (max-width: 1180px) { html:has(only-writer[data-menu]) :is(form, .corner) { visibility: hidden !important; } }
+html:has(only-writer[data-sheet]) .corner { visibility: hidden; }

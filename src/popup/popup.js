@@ -1,5 +1,5 @@
 (() => {
-  const { store, BREAK_MINUTES } = OnlyWriter;
+  const { store, today, ENOUGH, BREAK_MINUTES } = OnlyWriter;
   const $ = (id) => document.getElementById(id);
   let sure = null;
 
@@ -10,7 +10,12 @@
     $('on').checked = s.on;
     $('messages').checked = s.messages;
     $('still').checked = s.still;
-    $('messages').disabled = $('still').disabled = $('break').disabled = !s.on;
+    $('dark').checked = s.dark;
+    $('sound').checked = s.sound;
+    $('first').checked = s.first;
+    $('about-first').textContent = s.first && s.wroteOn === today() ? "You've written today, so X is open until 4 am." : `X opens for the day once you've posted, or written ${ENOUGH} characters.`;
+    $('messages').disabled = $('still').disabled = $('dark').disabled = $('sound').disabled = $('first').disabled = !s.on;
+    $('break').disabled = !s.on || (s.first && s.wroteOn === today()); // X is open already
     $('break').textContent = left > 0 ? `End break (${left} min left)` : `Take a ${BREAK_MINUTES}-minute break`;
     $('break').onclick = () => store.write({ breakUntil: left > 0 ? 0 : Date.now() + BREAK_MINUTES * 60e3 });
     $('count').textContent = posts.length === 1 ? '1 post on the shelf' : `${posts.length} posts on the shelf`;
@@ -29,6 +34,10 @@
   }
   $('on').onchange = () => store.write({ on: $('on').checked, breakUntil: 0 });
   $('messages').onchange = () => store.write({ messages: $('messages').checked });
+  // Turning it on starts the day over, so you see it work.
+  $('first').onchange = () => store.write({ first: $('first').checked, wroteOn: '' });
+  $('sound').onchange = () => store.write({ sound: $('sound').checked });
+  $('dark').onchange = () => store.write({ dark: $('dark').checked });
   $('still').onchange = () => store.write({ still: $('still').checked });
   store.watch(show);
   show();

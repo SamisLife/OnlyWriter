@@ -95,12 +95,18 @@ function check(file, id) {
     assert.ok(view.layers.every((l) => l.cols <= view.cols * 4), `${where}: a sheet can be 4 windows wide at most`);
     assert.ok(view.layers.every((l) => Math.abs(l.speed) <= 12), `${where}: speeds above 12 are distracting`);
     for (const time of [0, 7.3, 4000]) view.flatten(time);
-    for (const grid of [view.lit, view.glow, view.face]) assert.ok(grid.every(Number.isFinite), `${where}: a light or glow isn't a number`);
+    for (const grid of [view.lit, view.glow, view.face, ...(view.flows ? [view.along, view.lane, view.pace, view.heat] : [])]) assert.ok(grid.every(Number.isFinite), `${where}: a light or glow isn't a number`);
+    if (view.flows) assert.ok(view.pace.every((p) => Math.abs(p) <= 6), `${where}: a flow faster than 6 is distracting`);
     assert.ok(view.mark.every((m) => m === 0 || (m >= 32 && m < 127)), `${where}: char has to be a plain keyboard character`);
   }
 
   const wake = OW.layout(1440, 900, room);
   const lights = new OW.View(room, 240, 82, wake, 6, 11).lit.filter((v) => v < 0.5).length;
   assert.ok(lights > 0, `${file}: give the view some lights that writing can switch on`);
+  const { SOUNDS } = require('../src/room/sound.js');
+  for (const [name, loud] of Object.entries(room.sound || {})) {
+    assert.ok(SOUNDS.includes(name), `${file}: there's no sound called "${name}". Pick from ${SOUNDS.join(', ')}`);
+    assert.ok(loud >= 0 && loud <= 1, `${file}: ${name} should be from 0 (silent) to 1`);
+  }
   if (room.sway) for (let t = 0; t < 60; t += 0.25) { const v = room.sway(t); assert.ok(v >= -0.001 && v <= 1.001, `${file}: sway(${t}) should stay between 0 and 1, but was ${v}`); }
 }

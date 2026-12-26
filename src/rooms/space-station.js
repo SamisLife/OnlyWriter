@@ -6,6 +6,7 @@ OnlyWriter.room({
   seed: 1969,
   hour: 23, // it's always this dark up here
 
+  sound: { hum: 0.8 },
   // The cat drifts slowly up and down.
   sway: (time) => 0.5 + 0.5 * Math.sin(time * 0.7),
 

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { mergePosts } = require('../src/x/store.js');
+const { mergePosts, today } = require('../src/x/store.js');
 const p = (id, text, date) => ({ id, text, date });
 
 test('keeps posts in order and never twice', () => {
@@ -26,8 +26,13 @@ test('a shortened copy never replaces the full text', () => {
   const a = [p('1', 'the whole thing', 0)];
   assert.equal(mergePosts(a, [p('1', 'the whole', 0)]), a);
 });
-test('the shelf stops growing at 600', () => {
-  const a = mergePosts([], Array.from({ length: 700 }, (_, i) => p(String(i + 1), `t${i}`, i)));
-  assert.equal(a.length, 600);
-  assert.equal(a[599].id, '700');
+test('the shelf stops growing at 5000', () => {
+  const a = mergePosts([], Array.from({ length: 5100 }, (_, i) => p(String(i + 1), `t${i}`, i)));
+  assert.equal(a.length, 5000);
+  assert.equal(a[4999].id, '5100');
+});
+test('a day starts at 4 in the morning', () => {
+  assert.equal(today(new Date(2026, 11, 24, 23, 50)), '2026-12-24');
+  assert.equal(today(new Date(2026, 11, 25, 3, 59)), '2026-12-24');
+  assert.equal(today(new Date(2026, 11, 25, 4, 1)), '2026-12-25');
 });

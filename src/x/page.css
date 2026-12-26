@@ -71,6 +71,8 @@ html[data-ow="desk"] [data-ow-composer] [data-testid="tweetButton"] * { color: #
 @media (max-width: 1180px) {
   html[data-ow="desk"]:has(only-writer[data-menu]) [data-ow-composer], html[data-ow="desk"]:has(only-writer[data-menu]) [data-ow-composer] * { visibility: hidden !important; pointer-events: none !important; }
 }
+/* So do OnlyWriter's own windows, on any screen. */
+html[data-ow="desk"]:has(only-writer[data-sheet]) [data-ow-composer], html[data-ow="desk"]:has(only-writer[data-sheet]) [data-ow-composer] * { visibility: hidden !important; pointer-events: none !important; }
 
 /* X's blue would stand out here: its button fades from blue, and so do its notices and loading bar. */
 html[data-ow="desk"] [data-ow-composer] :is([data-testid="tweetButton"], [data-testid="tweetButtonInline"]) { transition: none !important; }

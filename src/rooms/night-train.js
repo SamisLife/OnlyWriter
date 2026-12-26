@@ -6,6 +6,7 @@ OnlyWriter.room({
 
   layout: (W, H) => ({ winTop: H * 0.115 }),
 
+  sound: { train: 1, rain: 0.35 },
   // The cat is asleep, so it only breathes.
   sway: (time) => 0.5 + 0.5 * Math.sin(time * 1.3),
 

@@ -30,7 +30,7 @@
   const desk = new OW.Desk({
     go(where) {
       if (where === 'new') return focus();
-      if (where === 'break') return takeBreak();
+      if (where === 'break') return free() ? openX() : takeBreak();
       if (where === 'drafts') return x.go('/compose/post/unsent/drafts');
       if (where === 'replies') return x.go('/notifications/mentions');
       if (where === 'messages') return x.go('/messages');
@@ -38,6 +38,9 @@
     },
     room(id) { save({ room: id }); desk.setRoom(id); },
     still(yes) { save({ still: yes }); desk.setStill(yes); },
+    dark(yes) { save({ dark: yes }); desk.setDark(yes); },
+    sound(yes) { save({ sound: yes }); desk.setSound(yes); },
+    welcomed() { save({ welcomed: true }); },
     openPost(post) { x.go(/^\d+$/.test(post.id) ? `/${settings.handle}/status/${post.id}` : `/${settings.handle}`); },
   });
 
@@ -63,7 +66,10 @@
       if (changed) desk.setPosts(shelf, fresh && shelf.find((p) => p.id === fresh.id));
     }).catch((e) => console.error('OnlyWriter:', e));
   };
-  const outbox = new OW.posts.Outbox((post) => keep([post], post));
+  const outbox = new OW.posts.Outbox((post) => {
+    keep([post], post);
+    if (!wroteToday(post) && here && here.kind === 'desk' && picture(post).length) desk.say("It's on your shelf.", picture(post));
+  });
   function gather() {
     if (!settings.handle || !here || !(here.kind === 'desk' || (here.kind === 'open' && here.page === 'profile'))) return;
     const found = OW.posts.visible(settings.handle);
@@ -73,7 +79,26 @@
     keep(found);
   }
 
-  const active = () => settings.on && Date.now() >= settings.breakUntil;
+  // "Write first": X is closed until you've written today, then it's yours. `staying` keeps
+  // the desk where it is until you leave it.
+  const free = () => settings.first && settings.wroteOn === OW.today();
+  let staying = false;
+  let typedAt = 0;
+  const active = () => settings.on && Date.now() >= settings.breakUntil && (staying || !free());
+  function wroteToday(post) {
+    if (!settings.first || free()) return false;
+    staying = true;
+    save({ wroteOn: OW.today() });
+    desk.free(true);
+    desk.say("You've written today, so X is open.", [['Open X', openX], ...picture(post)], 20000);
+    return true;
+  }
+  function openX() {
+    staying = false;
+    apply();
+    if (phone) x.go('/home');
+  }
+  const picture = (post) => (post && post.text !== 'Photo or video' ? [['Make a picture', () => desk.picture(post)]] : []);
   const save = (v) => { settings = { ...settings, ...v }; return store.write(v); };
   const mode = (m) => { if (html.dataset.ow !== m) html.dataset.ow = m; };
 
@@ -94,7 +119,14 @@
     html.toggleAttribute('data-ow-messages', settings.messages);
     desk.messages(settings.messages);
     desk.setStill(settings.still);
+    desk.setDark(settings.dark);
     desk.setRoom(settings.room);
+    desk.setSound(settings.sound);
+    desk.free(free());
+    desk.handle = settings.handle;
+    const kind = OW.route(location.pathname, { ...settings, trail, phone }).kind;
+    if (kind === 'desk' && session.get('stay')) { session.set('stay', null); staying = true; }
+    if (kind === 'closed') staying = false;
     if (!active()) {
       here = null;
       x.drop();
@@ -127,7 +159,7 @@
     const shut = session.get('shut');
     if (shut) {
       session.set('shut', null);
-      desk.say(`${shut.what} is closed while you write.`, [[`Open for ${OW.BREAK_MINUTES} minutes`, () => takeBreak(shut.url)]]);
+      desk.say(settings.first ? `${shut.what} opens once you've written something today.` : `${shut.what} is closed while you write.`, [[`Open for ${OW.BREAK_MINUTES} minutes`, () => takeBreak(shut.url)]]);
     }
   }
 
@@ -152,6 +184,7 @@
   function showBreak() {
     if (!settings.on || OW.route(location.pathname).kind === 'system') return desk.bar();
     const left = Math.max(0, Math.ceil((settings.breakUntil - Date.now()) / 1000));
+    if (!left && free()) desk.bar('', 'Back to desk', () => { session.set('stay', true); if (OW.route(location.pathname).kind === 'desk') apply(); else x.go(home()); });
     if (left) desk.bar(`Break ends in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, 'Back to desk', endBreak);
   }
 
@@ -205,7 +238,10 @@
       outbox.learn(c.root);
       desk.writing(!!x.textOf(c.textbox));
       if (told) { told = false; desk.hush(); }
-      if (!focused) { focused = true; if (document.activeElement === document.body && !document.querySelector(x.S.dialog)) c.textbox.focus(); }
+      if (!settings.welcomed && !settings.room && !desk.opened) desk.welcome();
+      // Writing counts even if you never post it. Wait for a pause before saying so.
+      if (settings.first && Date.now() - typedAt > 2500 && x.textOf(c.textbox).length >= OW.ENOUGH) wroteToday();
+      if (!focused && !desk.opened) { focused = true; if (document.activeElement === document.body && !document.querySelector(x.S.dialog)) c.textbox.focus(); }
     } else if (phone && location.pathname === '/home' && tries < 3) {
       // After posting, X lands here first. Wait for its button, since a reload would flash.
       if (document.readyState === 'loading') { tries += 1; location.replace(home()); } else if (x.canOpen() || Date.now() - since > 4000) { tries += 1; x.go(home()); }
@@ -236,6 +272,7 @@
   const wrote = (e) => {
     if (!here || here.kind !== 'desk' || !(e.target instanceof Element) || !e.target.closest(x.S.editable)) return;
     if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || (e.key !== 'Backspace' && e.key !== 'Enter'))) return;
+    typedAt = Date.now();
     desk.typed();
     soon();
   };
@@ -255,6 +292,7 @@
   store.watch((changes) => {
     let mine = false;
     for (const k of Object.keys(OW.DEFAULTS)) if (changes[k] && settings[k] !== changes[k].newValue) { settings = { ...settings, [k]: changes[k].newValue ?? OW.DEFAULTS[k] }; mine = true; }
+    if (changes.wroteOn && mine && here && here.kind === 'desk') staying = true; // you wrote in another tab, so leave this one be
     if (mine) apply();
     const k = settings.handle && changes[store.key(settings.handle)];
     if (k && (k.newValue || []).length < shelf.length) { seen = ''; loadShelf(); } // cleared from the popup

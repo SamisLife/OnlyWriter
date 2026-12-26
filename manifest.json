@@ -62,7 +62,10 @@
         "src/rooms/night-train.js",
         "src/rooms/space-station.js",
         "src/rooms/tokyo-apartment.js",
+        "src/rooms/black-hole.js",
         "src/room/room.js",
+        "src/room/picture.js",
+        "src/room/sound.js",
         "src/x/desk.js",
         "src/x/main.js"
       ]

@@ -74,12 +74,15 @@ You paint in ordinary colors, as if the lights were on. The engine turns it into
 | `layer.sign(column, row, 'RAMEN', { color: 'pink' })` | A sign that lights up. Colors are amber, cream, pink, blue, green and red |
 | `layer.beacon(column, row)` | A slow red blink |
 
+`glow` in `layer.put` is brightness that's always there. Add `flow: { along, lane, speed, heat }` to make it move, like the gas in [black-hole.js](src/rooms/black-hole.js): bright patches travel along it, and `heat` is how much writing warms it.
+
 `view.layer({ speed: 2 })` makes a sheet that slides past, like the hills in [night-train.js](src/rooms/night-train.js).
 
 **Extras.** All optional:
 
 - `layout(W, H, u)` moves the window, desk or lamp. Return only what you change.
 - `sway(time)` returns 0 to 1 and moves one thing. Read it in `paint` as `art.sway`, and say which part moves with `art.moves(left, top, right, bottom)`. The cat does this for you.
+- `sound: { rain: 1, air: 0.5 }` is what it sounds like: `rain`, `air`, `train` and `hum`, each from 0 to 1. Rain is only heard while it's raining. That's also what you get if you leave it out.
 - `sky(sky)` changes the weather and sky, and `hour: 23` stops the clock. See [space-station.js](src/rooms/space-station.js) for both.
 
 The rooms that are already there are the best examples. Borrow anything from them.

@@ -38,6 +38,8 @@
 
   const COLORS = { amber: 0, cream: 1, pink: 3, blue: 4, green: 5, red: 6 };
 
+  const FLOW = ['along', 'lane', 'pace', 'heat'];
+
   // One sheet of scenery, on the character grid. Sheets are stacked in the order they're
   // made. One with a speed slides past and repeats, so it should join up at its edges.
   class Layer {
@@ -65,7 +67,10 @@
     //   color  amber, cream, pink, blue, green or red. Only shows once it's lit.
     //   glow   brightness that's always there, for stars and the like. 0.05 is faint.
     //   char   draw this exact character
-    put(c, r, { depth = 3, edge = 0, light = 2, color = 'amber', glow = 0, char = '' } = {}) {
+    //   flow   { along, lane, speed, heat } makes the glow move, for gas or water. Bright patches
+    //          travel along it, and neighbors with the same lane move together. Something that
+    //          goes round and comes back should be 64 long. heat is how much writing warms it.
+    put(c, r, { depth = 3, edge = 0, light = 2, color = 'amber', glow = 0, char = '', flow = null } = {}) {
       const i = this.at(Math.round(c), Math.round(r));
       if (i < 0) return;
       this.on[i] = 1;
@@ -75,6 +80,8 @@
       this.hue[i] = COLORS[color] || 0;
       this.glow[i] = glow;
       this.mark[i] = char ? char.charCodeAt(0) : 0;
+      if (flow && !this.flows) { this.flows = true; for (const k of FLOW) this[k] = new Float32Array(this.on.length); }
+      if (this.flows) { this.along[i] = flow ? flow.along : 0; this.lane[i] = flow ? flow.lane : 0; this.pace[i] = flow ? flow.speed : 0; this.heat[i] = flow ? flow.heat || 0 : 0; }
     }
     block(c, r, w, h, what) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.put(c + x, r + y, what); }
     // A red light that blinks slowly.
@@ -173,6 +180,8 @@
       this.beacons = [];
       if (def.view) def.view(this, L);
       this.moves = this.layers.some((l) => l.speed);
+      this.flows = this.layers.some((l) => l.flows);
+      if (this.flows) for (const k of FLOW) this[k] = new Float32Array(n);
       this.flatten(0);
     }
     layer(options) { const l = new Layer(this, options); this.layers.push(l); return l; }
@@ -183,6 +192,7 @@
       if (this.shifts && shifts.every((s, i) => s === this.shifts[i])) return;
       this.shifts = shifts;
       this.depth.fill(0); this.lit.fill(2); this.face.fill(0); this.glow.fill(0); this.mark.fill(0);
+      if (this.flows) this.pace.fill(0);
       this.beacons.length = 0;
       this.layers.forEach((l, n) => {
         const from = (((shifts[n]) % l.cols) + l.cols) % l.cols;
@@ -196,6 +206,7 @@
             const i = r * cols + c;
             this.depth[i] = l.depth[j]; this.face[i] = l.face[j]; this.lit[i] = l.lit[j];
             this.hue[i] = l.hue[j]; this.glow[i] = l.glow[j]; this.mark[i] = l.mark[j];
+            if (this.flows) for (const k of FLOW) this[k][i] = l.flows ? l[k][j] : 0;
             if (l.speed) this.tone[i] = hash(j); // so lights don't flicker as they pass
           }
         }
