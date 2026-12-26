@@ -32,6 +32,22 @@ html[data-ow="desk"] [data-ow-composer] textarea::placeholder { color: #a0a0a3 !
 html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-root, html[data-ow="desk"] [data-ow-composer] .public-DraftEditorPlaceholder-inner { color: #a0a0a3 !important; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"] { max-height: 30vh; overflow-y: auto; }
 html[data-ow="desk"] [data-ow-composer] [data-testid="toolBar"] svg { color: #c9c9cb !important; }
+/* The poll editor, which is dark on white in X's light theme. */
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) { max-height: max(30vh, 67vh - 240px); }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select), html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) * { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .2) transparent; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) :is(div, label, button) { border-color: rgb(255 255 255 / .14) !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) :is(input, select, span:not(button *)) { color: #f3efe9 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) label { box-shadow: none !important; outline: none !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) label span { color: #a0a0a3 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) label:focus-within { border-color: #ffbf70 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) label:focus-within span { color: #ffbf70 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) :is(div:has(> select), option) { background-color: #1b1a19 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) div:has(> input[type="file"]) button { background-color: rgb(255 255 255 / .06) !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) button svg { color: #a0a0a3 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) [data-testid="addPollChoice"] svg { color: #ffbf70 !important; }
+html[data-ow="desk"] [data-ow-composer] [data-testid="attachments"]:has(select) :is([data-testid="removePollButton"], div:has(> [data-testid="removePollButton"])) { background-color: transparent !important; }
+/* The line under the reply setting. */
+html[data-ow="desk"] [data-ow-composer] div:has(+ div [data-testid="toolBar"]) > div:not(:has([contenteditable], textarea, [data-testid="attachments"])) { border-color: rgb(255 255 255 / .11) !important; }
 /* X paints a solid box behind the reply setting and toolbar, which is white in its light theme. */
 html[data-ow="desk"] [data-ow-composer] :is([data-testid="toolBar"], div:has([data-testid="toolBar"]), div:has(> [data-testid="toolBar"]) > div) { background-color: transparent !important; border-color: rgb(255 255 255 / .11) !important; }
 html[data-ow="desk"] [data-ow-composer] button:not([data-testid="tweetButton"], [data-testid="toolBar"] *, [data-testid="attachments"] *, [role="listbox"] *) :is(div, span, svg) { color: #c9c9cb !important; }
